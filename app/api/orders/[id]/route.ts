@@ -20,11 +20,10 @@ export async function GET(
     return NextResponse.json({
       order: {
         orderId:    order.id,
-        ref:        order.orderNumber ? String(order.orderNumber) : order.id.slice(-8).toUpperCase(),
-        orderNumber: order.orderNumber,
+        ref:        order.id.slice(-8).toUpperCase(),
         mode:       order.type.toLowerCase() as "delivery" | "takeaway",
-        items:      order.items.map((i: { name: string | null; menuItemId: string; quantity: number; price: number }) => ({
-          name:     i.name ?? i.menuItemId,
+        items:      order.items.map((i: { menuItemId: string; quantity: number; price: number; id: string; orderId: string }) => ({
+          name:     i.menuItemId, // replaced by real name in confirm step
           quantity: i.quantity,
           price:    i.price,
         })),
@@ -52,18 +51,9 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
 
-    // Keep the POS kitchen display in step with status changes made in the website admin.
-    const kitchen: Record<string, string> = { PREPARING: "preparing", READY: "ready", DELIVERED: "served" };
-    const current = await prisma.order.findUnique({ where: { id: params.id }, select: { paymentStatus: true } });
     const order = await prisma.order.update({
       where: { id: params.id },
-      data: {
-        status,
-        ...(kitchen[status] ? { kitchenStatus: kitchen[status] } : {}),
-        ...(status === "CANCELLED"
-          ? { paymentStatus: current?.paymentStatus === "paid" ? "refunded" : "void", voidReason: "Cancelled in website admin" }
-          : {}),
-      },
+      data: { status },
     });
 
     return NextResponse.json({ ok: true, order });

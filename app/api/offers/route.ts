@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   try {
     // General offers visible to everyone
     const general = await prisma.offer.findMany({
-      where: { isGeneral: true, expiresAt: { gt: now } },
+      where: { isGeneral: true, active: true, channels: { has: "online" }, expiresAt: { gt: now } },
       orderBy: { expiresAt: "asc" },
     });
 

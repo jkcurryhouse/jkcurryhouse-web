@@ -1,8 +1,11 @@
-Local development
------------------
 npm install
 npx prisma generate
-npm run dev        → http://localhost:3000
+npx prisma db push
+npm run dev
+
+npm run dev
+
+http://localhost:3000
 
 DATABASE — READ THIS
 --------------------
@@ -13,6 +16,4 @@ schema and migrations. In this repo:
   ✘ npx prisma db push                  NEVER — it would delete the POS tables
   ✘ npx prisma migrate dev / reset      NEVER — run migrations from the POS repo
 
-To change a table: edit prisma/schema.prisma in the POS repo, create a migration there,
-then copy the models section (everything below the datasource block) into this repo's
-prisma/schema.prisma and run `npx prisma generate`.
+prisma/schema.prisma here is a copy of the POS repo's models; keep them identical.

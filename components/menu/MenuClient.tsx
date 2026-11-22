@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
-import { categoryOrder, categoryLabels, ALLERGEN_LABELS, type MenuItem, type AllergenKey } from "@/lib/menu-data";
+import { menuItems, categoryOrder, categoryLabels, ALLERGEN_LABELS, type MenuItem, type AllergenKey } from "@/lib/menu-data";
 import { formatPrice } from "@/lib/utils";
 import { Flame, Leaf, Star, AlertCircle } from "lucide-react";
 
-export default function MenuClient({ items: menuItems }: { items: MenuItem[] }) {
+export default function MenuClient() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [showAllergenKey, setShowAllergenKey] = useState(false);
 
-  const categories = ["all", ...categoryOrder.filter((c) => menuItems.some((i) => i.category === c))];
+  const categories = ["all", ...categoryOrder];
 
   const filtered = activeCategory === "all"
     ? menuItems
@@ -105,11 +105,6 @@ export default function MenuClient({ items: menuItems }: { items: MenuItem[] }) 
                           {dish.name}
                         </h3>
                         {dish.chefPick && <Star size={13} className="text-gold fill-gold shrink-0" />}
-                        {dish.isAvailable === false && (
-                          <span className="text-[10px] font-body uppercase tracking-wide text-gray-400 border border-gray-200 px-1.5 py-0.5">
-                            Sold out today
-                          </span>
-                        )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {dish.isSpicy && <Flame size={14} className="text-spice-500" />}

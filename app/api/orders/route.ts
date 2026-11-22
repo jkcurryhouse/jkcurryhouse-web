@@ -2,23 +2,21 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import Stripe from "stripe";
-import { priceOrder, PricingError } from "@/lib/order-pricing";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "sk_test_placeholder", {
   apiVersion: "2026-06-24.dahlia",
 });
 
-// name/price from the browser are accepted for compatibility but ignored — see priceOrder().
 const itemSchema = z.object({
   menuItemId: z.string(),
-  name: z.string().optional(),
-  price: z.number().optional(),
-  quantity: z.number().int().positive().max(50),
+  name: z.string(),
+  price: z.number().positive(),
+  quantity: z.number().int().positive(),
 });
 
 const schema = z.object({
   mode:            z.enum(["delivery", "takeaway"]),
-  items:           z.array(itemSchema).min(1).max(60),
+  items:           z.array(itemSchema).min(1),
   subtotal:        z.number().nonnegative(),
   deliveryFee:     z.number().nonnegative(),
   discount:        z.number().nonnegative().default(0),
@@ -40,11 +38,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { mode, items, deliveryAddress, guestEmail, userId, discountCode } = parsed.data;
+    const { mode, items, total, deliveryAddress, guestEmail, userId } = parsed.data;
 
-    // Delivery radius check — SN15/SN14 postcodes only
-    if (mode === "delivery") {
-      const postcode = (deliveryAddress ?? "").toUpperCase().replace(/\s+/g, "");
+    // Delivery radius check — SN15 postcodes only
+    if (mode === "delivery" && deliveryAddress) {
+      const postcode = deliveryAddress.toUpperCase().replace(/\s+/g, "");
       if (!postcode.startsWith("SN15") && !postcode.startsWith("SN14")) {
         return NextResponse.json(
           { error: "Sorry, we only deliver within the SN15 postcode area." },
@@ -53,58 +51,33 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Prices, delivery fee and discount come from the database, never the browser.
-    let priced;
-    try {
-      priced = await priceOrder({ mode, items, discountCode, userId });
-    } catch (e) {
-      if (e instanceof PricingError) return NextResponse.json({ error: e.message }, { status: e.status });
-      throw e;
-    }
-    if (Math.abs(priced.total - parsed.data.total) > 0.01) {
-      return NextResponse.json(
-        { error: "Some prices have changed since you opened the menu. Please refresh the page and try again.", total: priced.total },
-        { status: 409 }
-      );
-    }
-
-    const orderId = crypto.randomUUID();
+    // Create Stripe PaymentIntent
+    const amountPence = Math.round(total * 100);
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(priced.total * 100),
+      amount: amountPence,
       currency: "gbp",
       automatic_payment_methods: { enabled: true },
       metadata: {
         restaurant: "jk-curryhouse-chippenham",
-        orderId,
         mode,
         itemCount: String(items.length),
       },
     });
 
-    // Created as PENDING / unpaid; the Stripe webhook (or /confirm) marks it paid, which is
-    // what puts it on the restaurant's kitchen display.
+    // Create order in DB (status PENDING until payment confirms)
     const order = await prisma.order.create({
       data: {
-        id:      orderId,
         type:    mode === "delivery" ? "DELIVERY" : "TAKEAWAY",
         status:  "PENDING",
-        total:   priced.total,
+        total,
         userId:  userId ?? null,
         guestEmail: guestEmail ?? null,
         address: deliveryAddress ?? null,
-        channel: "online",
-        deliveryFee: priced.deliveryFee,
-        discountAmount: priced.discount,
-        discountCode: priced.offer?.code ?? null,
-        stripePaymentIntentId: paymentIntent.id,
         items: {
-          create: priced.lines.map((l) => ({
-            menuItemId: l.menuItemId,
-            name:       l.name,
-            quantity:   l.quantity,
-            price:      l.price,
-            allergens:  l.allergens,
-            position:   l.position,
+          create: items.map((item) => ({
+            menuItemId: item.menuItemId,
+            quantity:   item.quantity,
+            price:      item.price,
           })),
         },
       },
@@ -112,7 +85,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       orderId:      order.id,
-      orderNumber:  order.orderNumber,
       clientSecret: paymentIntent.client_secret,
     });
   } catch (err) {
@@ -131,8 +103,8 @@ export async function GET(req: NextRequest) {
   const type    = searchParams.get("type");
 
   try {
-    // Website orders by default — the POS admin covers dine-in/till orders.
-    const where: Record<string, unknown> = searchParams.get("channel") === "all" ? {} : { channel: "online" };
+    // Only website orders — the shared table now also holds the restaurant's till orders.
+    const where: Record<string, unknown> = { channel: "online" };
     if (status) where.status = status;
     if (userId) where.userId = userId;
     if (type)   where.type   = type;
