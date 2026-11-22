@@ -9,6 +9,13 @@ export async function GET(req: NextRequest) {
     const offer = await prisma.offer.findUnique({ where: { code } });
     if (!offer) return NextResponse.json({ valid: false, error: "Code not found." }, { status: 404 });
     if (new Date() > offer.expiresAt) return NextResponse.json({ valid: false, error: "This code has expired." }, { status: 410 });
+    const now = new Date();
+    if (!offer.active || !offer.channels.includes("online"))
+      return NextResponse.json({ valid: false, error: "This code isn't available online." }, { status: 404 });
+    if (offer.validFrom && offer.validFrom > now)
+      return NextResponse.json({ valid: false, error: "This code isn't active yet." }, { status: 410 });
+    if (offer.maxUses != null && offer.useCount >= offer.maxUses)
+      return NextResponse.json({ valid: false, error: "This code has been fully used." }, { status: 410 });
 
     const percent = offer.isPercent ? offer.discount : 0;
     const amount  = offer.isPercent ? 0 : offer.discount;

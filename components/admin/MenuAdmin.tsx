@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/utils";
 import { ALLERGEN_LABELS, categoryLabels, type AllergenKey } from "@/lib/menu-data";
 
-type Category = "STARTER"|"MAIN"|"SIDE"|"RICE"|"BREAD"|"SPECIAL";
+type Category = "STARTER"|"MAIN"|"SIDE"|"RICE"|"BREAD"|"SPECIAL"|"DESSERT"|"DRINK";
 
 interface DBMenuItem {
   id: string; name: string; description: string; price: number;
@@ -35,6 +35,7 @@ const EMPTY_FORM: FormState = {
 const DB_CATEGORY_LABELS: Record<Category, string> = {
   STARTER: "Starters", MAIN: "Main Course", SIDE: "Side Dishes",
   RICE: "Rice & Biryani", BREAD: "Breads", SPECIAL: "Today's Specials",
+  DESSERT: "Desserts", DRINK: "Drinks & Bar",
 };
 
 export default function MenuAdmin() {
@@ -202,7 +203,7 @@ export default function MenuAdmin() {
   });
 
   // Group by category
-  const grouped = (["SPECIAL","STARTER","MAIN","SIDE","RICE","BREAD"] as Category[]).reduce<Record<string, DBMenuItem[]>>(
+  const grouped = (["SPECIAL","STARTER","MAIN","SIDE","RICE","BREAD","DESSERT","DRINK"] as Category[]).reduce<Record<string, DBMenuItem[]>>(
     (acc, cat) => {
       const list = displayed.filter((i) => i.category === cat);
       if (list.length) acc[cat] = list;
@@ -247,7 +248,7 @@ export default function MenuAdmin() {
 
         {/* Category filter */}
         <div className="flex gap-1 flex-wrap">
-          {(["ALL","SPECIAL","STARTER","MAIN","SIDE","RICE","BREAD"] as const).map((c) => (
+          {(["ALL","SPECIAL","STARTER","MAIN","SIDE","RICE","BREAD","DESSERT","DRINK"] as const).map((c) => (
             <button key={c} onClick={() => setFilter(c)}
               className={`px-3 py-1.5 text-xs font-body transition-colors border whitespace-nowrap ${
                 filter === c ? "bg-charcoal-800 text-white border-charcoal-800" : "border-gray-300 text-gray-600 hover:border-gray-400"

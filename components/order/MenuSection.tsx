@@ -1,15 +1,15 @@
 "use client";
 import { useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { menuItems, categoryOrder, categoryLabels, ALLERGEN_LABELS, type MenuItem, type AllergenKey } from "@/lib/menu-data";
+import { categoryOrder, categoryLabels, ALLERGEN_LABELS, type MenuItem, type AllergenKey } from "@/lib/menu-data";
 import { formatPrice } from "@/lib/utils";
 import { Plus, Minus, Flame, Leaf, Star } from "lucide-react";
 
-export default function MenuSection() {
+export default function MenuSection({ items: menuItems }: { items: MenuItem[] }) {
   const { items: cartItems, add, increment, decrement } = useCart();
   const [activeCategory, setActiveCategory] = useState<string>("all");
 
-  const categories = ["all", ...categoryOrder];
+  const categories = ["all", ...categoryOrder.filter((c) => menuItems.some((i) => i.category === c))];
 
   const filtered = activeCategory === "all"
     ? menuItems
@@ -65,7 +65,7 @@ export default function MenuSection() {
                 return (
                   <div
                     key={dish.id}
-                    className={`flex items-center gap-3 p-4 border transition-all ${
+                    className={`flex items-center gap-3 p-4 border transition-all ${dish.isAvailable === false ? "opacity-60 " : ""}${
                       qty > 0 ? "border-spice-200 bg-spice-50/40" : "border-gray-100 bg-white hover:border-gray-200"
                     }`}
                   >
@@ -100,7 +100,11 @@ export default function MenuSection() {
                       <span className="font-display text-base font-bold text-charcoal-900">
                         {formatPrice(dish.price)}
                       </span>
-                      {qty === 0 ? (
+                      {dish.isAvailable === false ? (
+                        <span className="text-xs font-body uppercase tracking-wide text-gray-400 border border-gray-200 px-2 py-1">
+                          Sold out
+                        </span>
+                      ) : qty === 0 ? (
                         <button
                           onClick={() => add(dish)}
                           className="w-8 h-8 bg-spice-500 text-white flex items-center justify-center hover:bg-spice-600 transition-colors"

@@ -6,6 +6,7 @@ import { useCart } from "@/context/CartContext";
 import { useToast } from "@/components/ui/Toast";
 import OrderModePicker from "./OrderModePicker";
 import MenuSection from "./MenuSection";
+import type { MenuItem } from "@/lib/menu-data";
 import CartSidebar from "./CartSidebar";
 import CheckoutForm from "./CheckoutForm";
 import OrderConfirmation from "./OrderConfirmation";
@@ -31,7 +32,7 @@ interface ConfirmedOrder {
   guestEmail: string;
 }
 
-export default function OrderClient() {
+export default function OrderClient({ menu }: { menu: MenuItem[] }) {
   const { items, mode, total, subtotal, deliveryFee, discount, discountCode, deliveryAddress, itemCount } = useCart();
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("browse");
@@ -143,7 +144,7 @@ export default function OrderClient() {
               {/* Left: Menu or Checkout */}
               <div className="lg:col-span-2">
                 {step === "browse" ? (
-                  <MenuSection />
+                  <MenuSection items={menu} />
                 ) : (
                   pending && (
                     <Elements

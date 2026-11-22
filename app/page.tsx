@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://www.jkcurryhouse.co.uk" },
 };
 
+// Featured dishes come from the shared menu table
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   return (
     <>

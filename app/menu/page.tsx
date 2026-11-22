@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import MenuClient from "@/components/menu/MenuClient";
+import { getMenu } from "@/lib/menu";
 
 export const metadata: Metadata = {
   title: "Menu — Indian Food in Chippenham SN15 | JK Curryhouse",
@@ -13,6 +14,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function MenuPage() {
-  return <MenuClient />;
+// Always fresh: prices and "sold out" come from the shared database the POS updates.
+export const dynamic = "force-dynamic";
+
+export default async function MenuPage() {
+  const items = await getMenu();
+  return <MenuClient items={items} />;
 }

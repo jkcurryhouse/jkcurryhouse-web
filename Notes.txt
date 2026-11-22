@@ -1,8 +1,18 @@
+Local development
+-----------------
 npm install
 npx prisma generate
-npx prisma db push
-npm run dev
+npm run dev        → http://localhost:3000
 
-npm run dev
+DATABASE — READ THIS
+--------------------
+The database is shared with the restaurant POS (jkcurryhouse-pos). The POS repo owns the
+schema and migrations. In this repo:
 
-http://localhost:3000
+  ✔ npx prisma generate                 (after pulling schema changes)
+  ✘ npx prisma db push                  NEVER — it would delete the POS tables
+  ✘ npx prisma migrate dev / reset      NEVER — run migrations from the POS repo
+
+To change a table: edit prisma/schema.prisma in the POS repo, create a migration there,
+then copy the models section (everything below the datasource block) into this repo's
+prisma/schema.prisma and run `npx prisma generate`.

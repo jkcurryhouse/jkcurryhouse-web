@@ -41,3 +41,7 @@ next-env.d.ts
 
 # Prisma generated
 node_modules/.prisma
+
+# never commit real credentials
+.env
+.env.production

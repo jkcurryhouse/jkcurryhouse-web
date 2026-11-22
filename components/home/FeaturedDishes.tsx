@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { menuItems } from "@/lib/menu-data";
+import { getMenu } from "@/lib/menu";
 import { formatPrice } from "@/lib/utils";
 import { Flame, Star } from "lucide-react";
 
-export default function FeaturedDishes() {
-  const featured = menuItems.filter((i) => i.chefPick).slice(0, 4);
+export default async function FeaturedDishes() {
+  const featured = (await getMenu()).filter((i) => i.chefPick && i.isAvailable !== false).slice(0, 4);
+  if (featured.length === 0) return null;
 
   return (
     <section className="section-pad bg-cream">
