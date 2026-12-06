@@ -5,6 +5,10 @@ import FeaturedDishes from "@/components/home/FeaturedDishes";
 import OpeningHours from "@/components/home/OpeningHours";
 import CTABar from "@/components/home/CTABar";
 import Location from "@/components/home/Location";
+import { getMenu } from "@/lib/menu-db";
+
+// Featured dishes come from the live menu.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "JK Curryhouse — The Real Indian Kitchen | Chippenham SN15",
@@ -13,12 +17,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://www.jkcurryhouse.co.uk" },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const menu = await getMenu();
   return (
     <>
       <Hero />
       <About />
-      <FeaturedDishes />
+      <FeaturedDishes menu={menu} />
       <CTABar />
       <OpeningHours />
       <Location />

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import MenuClient from "@/components/menu/MenuClient";
+import { getMenu } from "@/lib/menu-db";
+
+// The menu is read from the database on every visit, so POS/admin changes show at once.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Menu — Indian Food in Chippenham SN15 | JK Curryhouse",
@@ -13,6 +17,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default function MenuPage() {
-  return <MenuClient />;
+export default async function MenuPage() {
+  return <MenuClient items={await getMenu()} />;
 }

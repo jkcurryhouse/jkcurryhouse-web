@@ -10,6 +10,7 @@ import CartSidebar from "./CartSidebar";
 import CheckoutForm from "./CheckoutForm";
 import OrderConfirmation from "./OrderConfirmation";
 import { ShoppingBag } from "lucide-react";
+import type { MenuItem } from "@/lib/menu-data";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "pk_test_placeholder"
@@ -31,7 +32,7 @@ interface ConfirmedOrder {
   guestEmail: string;
 }
 
-export default function OrderClient() {
+export default function OrderClient({ menu }: { menu: MenuItem[] }) {
   const { items, mode, total, subtotal, deliveryFee, discount, discountCode, deliveryAddress, itemCount } = useCart();
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("browse");
@@ -63,10 +64,11 @@ export default function OrderClient() {
         body: JSON.stringify({
           mode,
           items: items.map(({ item, quantity }) => ({
-            menuItemId: item.id,
+            menuItemId: item.baseId ?? item.id,
             name: item.name,
             price: item.price,
             quantity,
+            options: (item.chosen ?? []).map((c) => ({ groupId: c.groupId, optionId: c.optionId })),
           })),
           subtotal,
           deliveryFee,
@@ -143,7 +145,7 @@ export default function OrderClient() {
               {/* Left: Menu or Checkout */}
               <div className="lg:col-span-2">
                 {step === "browse" ? (
-                  <MenuSection />
+                  <MenuSection menu={menu} />
                 ) : (
                   pending && (
                     <Elements

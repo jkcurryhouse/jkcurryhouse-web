@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import OrderClient from "@/components/order/OrderClient";
+import { getMenu } from "@/lib/menu-db";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Order Online — Delivery & Takeaway | JK Curryhouse Chippenham",
@@ -7,6 +10,6 @@ export const metadata: Metadata = {
     "Order Indian food online from JK Curryhouse in Chippenham. Delivery across SN15 or collect in 20–30 minutes. Pay securely online.",
 };
 
-export default function OrderPage() {
-  return <OrderClient />;
+export default async function OrderPage() {
+  return <OrderClient menu={await getMenu()} />;
 }

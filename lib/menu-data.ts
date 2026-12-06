@@ -1,4 +1,4 @@
-export type AllergenKey = "gluten" | "dairy" | "nuts" | "egg" | "soy" | "shellfish" | "fish" | "celery" | "mustard" | "sesame";
+export type AllergenKey = "gluten" | "dairy" | "nuts" | "peanuts" | "egg" | "soy" | "shellfish" | "fish" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
 
 export const ALLERGEN_LABELS: Record<AllergenKey, { label: string; emoji: string; color: string }> = {
   gluten:   { label: "Gluten",   emoji: "🌾", color: "bg-yellow-100 text-yellow-800" },
@@ -11,6 +11,10 @@ export const ALLERGEN_LABELS: Record<AllergenKey, { label: string; emoji: string
   celery:   { label: "Celery",   emoji: "🥬", color: "bg-green-50 text-green-700" },
   mustard:  { label: "Mustard",  emoji: "🟡", color: "bg-yellow-100 text-yellow-700" },
   sesame:   { label: "Sesame",   emoji: "🌰", color: "bg-amber-100 text-amber-800" },
+  peanuts:  { label: "Peanuts",  emoji: "🥜", color: "bg-orange-50 text-orange-700" },
+  sulphites:{ label: "Sulphites",emoji: "🍷", color: "bg-purple-100 text-purple-800" },
+  lupin:    { label: "Lupin",    emoji: "🌼", color: "bg-yellow-50 text-yellow-700" },
+  molluscs: { label: "Molluscs", emoji: "🦪", color: "bg-slate-100 text-slate-700" },
 };
 
 export interface MenuItem {
@@ -18,14 +22,40 @@ export interface MenuItem {
   name: string;
   description: string;
   price: number;
-  category: "starter" | "main" | "side" | "rice" | "bread" | "special";
+  category: "starter" | "main" | "side" | "rice" | "bread" | "special" | "dessert" | "drink";
   allergens: AllergenKey[];
   isVegan?: boolean;
   isVegetarian?: boolean;
   isSpicy?: boolean;
   chefPick?: boolean;
+  /** false = shown but can't be ordered right now (out of stock) */
+  available?: boolean;
+  /** Choices set in the POS admin, e.g. Choose: Chicken / Lamb (+£2) */
+  optionGroups?: MenuOptionGroup[];
+  /** Set on a cart line made from a dish + chosen options: the real menu item id */
+  baseId?: string;
+  /** Set on a cart line: the options chosen */
+  chosen?: ChosenOption[];
 }
 
+export interface MenuOptionGroup {
+  id: string;
+  label: string;
+  required: boolean;
+  multiSelect: boolean;
+  options: { id: string; label: string; priceDelta: number }[];
+}
+
+export interface ChosenOption {
+  groupId: string;
+  groupLabel: string;
+  optionId: string;
+  optionLabel: string;
+  priceDelta: number;
+}
+
+/** Old static menu — no longer shown on the site (the menu now comes from the database,
+ * see lib/menu-db.ts). Kept only as reference. */
 export const menuItems: MenuItem[] = [
   // TODAY'S SPECIALS
   {
@@ -309,7 +339,7 @@ export const menuItems: MenuItem[] = [
   },
 ];
 
-export const categoryOrder = ["special", "starter", "main", "side", "rice", "bread"] as const;
+export const categoryOrder = ["special", "starter", "main", "side", "rice", "bread", "dessert", "drink"] as const;
 
 export const categoryLabels: Record<string, string> = {
   special: "Today's Specials",
@@ -318,4 +348,6 @@ export const categoryLabels: Record<string, string> = {
   side: "Side Dishes",
   rice: "Rice & Biryani",
   bread: "Breads",
+  dessert: "Desserts",
+  drink: "Drinks & Bar",
 };

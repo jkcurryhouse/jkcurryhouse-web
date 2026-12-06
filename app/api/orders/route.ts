@@ -12,7 +12,17 @@ const itemSchema = z.object({
   name: z.string(),
   price: z.number().positive(),
   quantity: z.number().int().positive(),
+  /** chosen options, e.g. Choose → Chicken */
+  options: z.array(z.object({ groupId: z.string(), optionId: z.string() })).optional(),
 });
+
+type OptionGroup = {
+  id: string;
+  label: string;
+  required: boolean;
+  multiSelect: boolean;
+  options: { id: string; label: string; priceDelta: number }[];
+};
 
 const schema = z.object({
   mode:            z.enum(["delivery", "takeaway"]),
@@ -38,7 +48,53 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { mode, items, total, deliveryAddress, guestEmail, userId } = parsed.data;
+    const { mode, items, total, subtotal, deliveryFee, discount, deliveryAddress, guestEmail, userId } = parsed.data;
+
+    // Check every line against the live menu: the dish must be on sale online, required
+    // choices made, and the price must match (base price + option add-ons).
+    const ids = Array.from(new Set(items.map((i) => i.menuItemId)));
+    const dishes: {
+      id: string; name: string; price: number; isAvailable: boolean; active: boolean;
+      availableOnline: boolean; allergens: string[]; modifierGroups: unknown;
+    }[] = await prisma.menuItem.findMany({ where: { id: { in: ids } } });
+    const byId = new Map(dishes.map((d) => [d.id, d]));
+    const lines = [];
+    for (const item of items) {
+      const d = byId.get(item.menuItemId);
+      if (!d || !d.active || !d.availableOnline || !d.isAvailable) {
+        return NextResponse.json(
+          { error: `Sorry, "${item.name}" is no longer available. Please refresh the menu.` },
+          { status: 409 }
+        );
+      }
+      const groups = (Array.isArray(d.modifierGroups) ? d.modifierGroups : []) as OptionGroup[];
+      const modifiers = [];
+      for (const pick of item.options ?? []) {
+        const g = groups.find((x) => x.id === pick.groupId);
+        const o = g?.options.find((x) => x.id === pick.optionId);
+        if (!g || !o) {
+          return NextResponse.json({ error: `Please re-add "${item.name}" — its options have changed.` }, { status: 409 });
+        }
+        modifiers.push({ groupId: g.id, groupLabel: g.label, optionId: o.id, optionLabel: o.label, priceDelta: o.priceDelta });
+      }
+      for (const g of groups) {
+        if (g.required && !modifiers.some((m) => m.groupId === g.id)) {
+          return NextResponse.json({ error: `Please choose ${g.label.toLowerCase()} for "${d.name}".` }, { status: 409 });
+        }
+      }
+      const unit = +(d.price + modifiers.reduce((s, m) => s + m.priceDelta, 0)).toFixed(2);
+      if (Math.abs(unit - item.price) > 0.005) {
+        return NextResponse.json(
+          { error: `The price of "${d.name}" has changed. Please refresh the menu and try again.` },
+          { status: 409 }
+        );
+      }
+      lines.push({ menuItemId: d.id, quantity: item.quantity, price: unit, name: item.name, modifiers, allergens: d.allergens ?? [] });
+    }
+    const linesTotal = +lines.reduce((s, l) => s + l.price * l.quantity, 0).toFixed(2);
+    if (Math.abs(linesTotal - subtotal) > 0.01 || Math.abs(subtotal + deliveryFee - discount - total) > 0.01) {
+      return NextResponse.json({ error: "Your basket total doesn't add up. Please refresh and try again." }, { status: 409 });
+    }
 
     // Delivery radius check — SN15 postcodes only
     if (mode === "delivery" && deliveryAddress) {
@@ -74,10 +130,14 @@ export async function POST(req: NextRequest) {
         guestEmail: guestEmail ?? null,
         address: deliveryAddress ?? null,
         items: {
-          create: items.map((item) => ({
-            menuItemId: item.menuItemId,
-            quantity:   item.quantity,
-            price:      item.price,
+          create: lines.map((l, position) => ({
+            menuItemId: l.menuItemId,
+            quantity:   l.quantity,
+            price:      l.price,
+            name:       l.name,
+            position,
+            modifiers:  l.modifiers,
+            allergens:  l.allergens,
           })),
         },
       },

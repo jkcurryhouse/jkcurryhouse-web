@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
-import { menuItems, categoryOrder, categoryLabels, ALLERGEN_LABELS, type MenuItem, type AllergenKey } from "@/lib/menu-data";
+import { categoryOrder, categoryLabels, ALLERGEN_LABELS, type MenuItem, type AllergenKey } from "@/lib/menu-data";
 import { formatPrice } from "@/lib/utils";
 import { Flame, Leaf, Star, AlertCircle } from "lucide-react";
 
-export default function MenuClient() {
+export default function MenuClient({ items: menuItems }: { items: MenuItem[] }) {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [showAllergenKey, setShowAllergenKey] = useState(false);
 
-  const categories = ["all", ...categoryOrder];
+  const categories = ["all", ...categoryOrder.filter((c) => menuItems.some((i) => i.category === c))];
 
   const filtered = activeCategory === "all"
     ? menuItems
@@ -117,6 +117,14 @@ export default function MenuClient() {
 
                     <p className="text-gray-500 text-sm leading-relaxed mb-3 font-body">{dish.description}</p>
 
+                    {/* Choices, e.g. Chicken · Lamb (+£2.00) */}
+                    {(dish.optionGroups ?? []).map((g) => (
+                      <p key={g.id} className="text-xs text-gray-500 font-body mb-2">
+                        <span className="font-semibold text-charcoal-700">{g.label}:</span>{" "}
+                        {g.options.map((o) => o.label + (o.priceDelta > 0 ? ` (+${formatPrice(o.priceDelta)})` : "")).join(" · ")}
+                      </p>
+                    ))}
+
                     {/* Allergens */}
                     {dish.allergens.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
@@ -133,9 +141,15 @@ export default function MenuClient() {
                   </div>
 
                   <div className="shrink-0 text-right">
+                    {(dish.optionGroups ?? []).some((g) => g.options.some((o) => o.priceDelta > 0)) && (
+                      <span className="block text-[10px] uppercase tracking-wider text-gray-400 font-body">from</span>
+                    )}
                     <span className="font-display text-xl font-bold text-spice-500">
                       {formatPrice(dish.price)}
                     </span>
+                    {dish.available === false && (
+                      <span className="block text-xs text-gray-400 font-body mt-1">Currently unavailable</span>
+                    )}
                   </div>
                 </div>
               ))}
