@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import Stripe from "stripe";
+import { codeDiscount, deliveryFeeFor, loadAutoOffers, splitAddress } from "@/lib/online-orders";
+import { autoOffersApplyTo, bestAutoOffer } from "@/lib/auto-offers";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "sk_test_placeholder", {
   apiVersion: "2026-06-24.dahlia",
@@ -48,7 +50,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { mode, items, total, subtotal, deliveryFee, discount, deliveryAddress, guestEmail, userId } = parsed.data;
+    const { mode, items, total, subtotal, deliveryFee, discount, discountCode, deliveryAddress, guestEmail, userId } = parsed.data;
 
     // Check every line against the live menu: the dish must be on sale online, required
     // choices made, and the price must match (base price + option add-ons).
@@ -96,9 +98,31 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Your basket total doesn't add up. Please refresh and try again." }, { status: 409 });
     }
 
-    // Delivery radius check — SN15 postcodes only
-    if (mode === "delivery" && deliveryAddress) {
-      const postcode = deliveryAddress.toUpperCase().replace(/\s+/g, "");
+    // Delivery fee and discount are worked out here, not trusted from the browser
+    const expectedFee = deliveryFeeFor(mode, linesTotal);
+    let codeAmount = 0;
+    if (discountCode) {
+      const r = await codeDiscount(discountCode, linesTotal);
+      if ("error" in r) return NextResponse.json({ error: r.error }, { status: 409 });
+      codeAmount = r.amount;
+    }
+    // Automatic offer (collection orders): the customer gets whichever saves them more
+    const auto = autoOffersApplyTo(mode) ? bestAutoOffer(await loadAutoOffers(), linesTotal) : null;
+    const useAuto = !!auto && auto.amount > codeAmount;
+    const expectedDiscount = useAuto ? auto!.amount : codeAmount;
+    if (Math.abs(expectedFee - deliveryFee) > 0.01 || Math.abs(expectedDiscount - discount) > 0.01) {
+      return NextResponse.json({ error: "Your discount or delivery fee has changed. Please check your basket and try again." }, { status: 409 });
+    }
+    const appliedCode = useAuto ? auto!.offer.code : discountCode ? discountCode.trim().toUpperCase() : null;
+    const discountLabel = useAuto ? auto!.offer.label : appliedCode ? `Code ${appliedCode}` : null;
+
+    // Delivery radius check — SN14/SN15 postcodes only
+    const addressParts = mode === "delivery" && deliveryAddress ? splitAddress(deliveryAddress) : null;
+    if (mode === "delivery") {
+      const postcode = (addressParts?.postcode ?? "").replace(/\s+/g, "");
+      if (!postcode) {
+        return NextResponse.json({ error: "Please include your postcode in the delivery address." }, { status: 422 });
+      }
       if (!postcode.startsWith("SN15") && !postcode.startsWith("SN14")) {
         return NextResponse.json(
           { error: "Sorry, we only deliver within the SN15 postcode area." },
@@ -129,6 +153,23 @@ export async function POST(req: NextRequest) {
         userId:  userId ?? null,
         guestEmail: guestEmail ?? null,
         address: deliveryAddress ?? null,
+        channel: "online",
+        paymentStatus: "unpaid",
+        stripePaymentIntentId: paymentIntent.id,
+        deliveryFee: expectedFee,
+        discountAmount: expectedDiscount,
+        discountCode: expectedDiscount > 0 ? appliedCode : null,
+        discount: expectedDiscount > 0
+          ? {
+              id: `disc-web-${paymentIntent.id}`,
+              kind: "promo",
+              code: appliedCode ?? undefined,
+              label: discountLabel,
+              amount: expectedDiscount,
+              appliedByStaffId: "online",
+              appliedAt: Date.now(),
+            }
+          : undefined,
         items: {
           create: lines.map((l, position) => ({
             menuItemId: l.menuItemId,

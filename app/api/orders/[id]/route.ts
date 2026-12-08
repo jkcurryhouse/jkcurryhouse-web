@@ -1,7 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
-import { sendOrderConfirmation, sendOrderNotification } from "@/lib/email";
-import { formatPrice } from "@/lib/utils";
 
 // GET /api/orders/[id]
 export async function GET(
@@ -20,13 +18,16 @@ export async function GET(
     return NextResponse.json({
       order: {
         orderId:    order.id,
-        ref:        order.id.slice(-8).toUpperCase(),
+        // Same number the restaurant sees on the POS and kitchen ticket
+        ref:        String(order.orderNumber),
         mode:       order.type.toLowerCase() as "delivery" | "takeaway",
-        items:      order.items.map((i: { menuItemId: string; quantity: number; price: number; id: string; orderId: string }) => ({
-          name:     i.menuItemId, // replaced by real name in confirm step
+        items:      order.items.map((i: { name: string | null; menuItemId: string; quantity: number; price: number }) => ({
+          name:     i.name ?? i.menuItemId,
           quantity: i.quantity,
           price:    i.price,
         })),
+        deliveryFee:    order.deliveryFee,
+        discountAmount: order.discountAmount,
         total:      order.total,
         status:     order.status,
         guestEmail: order.guestEmail ?? "",

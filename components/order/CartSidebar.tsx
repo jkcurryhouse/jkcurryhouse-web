@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/utils";
-import { Minus, Plus, Trash2, Tag, X, ChevronRight, ShoppingBag } from "lucide-react";
+import { Minus, Plus, Trash2, Tag, X, ChevronRight, ShoppingBag, Gift } from "lucide-react";
+import { autoOfferBenefit } from "@/lib/auto-offers";
 import Button from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 
@@ -15,6 +16,7 @@ export default function CartSidebar({ onCheckout }: CartSidebarProps) {
     items, mode, increment, decrement, remove,
     subtotal, deliveryFee, discount, total, itemCount,
     discountCode, discountPercent, discountAmount,
+    discountLabel, autoOfferApplied, nextOffer,
     setDiscount, clearDiscount,
   } = useCart();
   const { toast } = useToast();
@@ -158,14 +160,28 @@ export default function CartSidebar({ onCheckout }: CartSidebarProps) {
         )}
         {discount > 0 && (
           <div className="flex justify-between text-sm font-body text-green-600">
-            <span>Discount</span>
+            <span className="flex items-center gap-1 min-w-0">
+              {autoOfferApplied ? <Gift size={12} /> : <Tag size={12} />}
+              <span className="truncate">{discountLabel || "Discount"}</span>
+            </span>
             <span>−{formatPrice(discount)}</span>
           </div>
+        )}
+        {autoOfferApplied && discountCode && (
+          <p className="text-xs text-gray-400 font-body">
+            Your code isn&apos;t used because the automatic offer saves you more.
+          </p>
         )}
         <div className="flex justify-between font-display text-lg text-charcoal-900 border-t border-gray-100 pt-2 mt-2">
           <span>Total</span>
           <span>{formatPrice(total)}</span>
         </div>
+        {nextOffer && (
+          <p className="text-xs font-body text-spice-500 bg-saffron-50 border border-gold/30 px-2 py-1.5 flex items-center gap-1.5">
+            <Gift size={13} className="shrink-0" />
+            Add {formatPrice(nextOffer.spendMore)} more to get {autoOfferBenefit(nextOffer.offer)} (orders over {formatPrice(nextOffer.offer.minSpend)})
+          </p>
+        )}
         {mode === "delivery" && subtotal < 25 && subtotal > 0 && (
           <p className="text-xs text-gray-400 font-body">
             Add {formatPrice(25 - subtotal)} more for free delivery

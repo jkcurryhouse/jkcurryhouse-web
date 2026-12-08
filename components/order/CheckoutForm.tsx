@@ -22,7 +22,7 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
   const { user } = useAuth();
   const {
     mode, deliveryAddress, setAddress, total, items,
-    deliveryFee, discount, subtotal, discountCode,
+    deliveryFee, discount, discountCode, discountLabel, autoOfferApplied,
   } = useCart();
   const { toast } = useToast();
 
@@ -39,13 +39,29 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
       toast("Please enter your delivery address.", "error");
       return;
     }
-    if (!name.trim() || !email.trim()) {
-      toast("Please fill in your name and email.", "error");
+    if (!name.trim() || !email.trim() || !phone.trim()) {
+      toast("Please fill in your name, phone number and email.", "error");
       return;
     }
 
     setPaying(true);
     try {
+      // Save contact details on the order first, so the restaurant's POS has them
+      // even if this page is closed straight after paying.
+      const saved = await fetch(`/api/orders/${orderId}/details`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name, email, phone,
+          address: mode === "delivery" ? deliveryAddress : undefined,
+        }),
+      });
+      if (!saved.ok) {
+        const data = await saved.json().catch(() => ({}));
+        toast(data.error ?? "Please check your details and try again.", "error");
+        return;
+      }
+
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         redirect: "if_required",
@@ -61,15 +77,11 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
       }
 
       if (paymentIntent?.status === "succeeded") {
-        // Confirm order in DB + send emails
-        await fetch(`/api/orders/${orderId}/confirm`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email, phone }),
-        });
+        // Mark the order paid (checked with Stripe) — it then appears on the POS
+        await fetch(`/api/orders/${orderId}/confirm`, { method: "POST" });
 
         // Mark personalised discount code as redeemed
-        if (discountCode && user) {
+        if (discountCode && !autoOfferApplied && user) {
           await fetch("/api/offers/redeem", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -117,7 +129,7 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
           )}
           {discount > 0 && (
             <div className="flex justify-between text-sm font-body text-green-600">
-              <span className="flex items-center gap-1"><Tag size={12} /> {discountCode}</span>
+              <span className="flex items-center gap-1"><Tag size={12} /> {discountLabel || "Discount"}</span>
               <span>−{formatPrice(discount)}</span>
             </div>
           )}
@@ -133,7 +145,7 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
         <p className="font-display text-lg text-charcoal-900">Your Details</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input label="Full name" value={name} onChange={(e) => setName(e.target.value)} required />
-          <Input label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="07700 000000" />
+          <Input label="Phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="07700 000000" required hint="So we can reach you about your order." />
         </div>
         <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} hint="Order confirmation will be sent here." required />
       </div>

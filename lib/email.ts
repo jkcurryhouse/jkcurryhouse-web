@@ -1,11 +1,20 @@
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
 
+// Amplify won't accept environment variables that start with "AWS_", and it sets its own
+// AWS_REGION at runtime, so SES has its own settings. The AWS_ names still work locally.
+//   SES_REGION              region where your SES sender identity is verified (eu-west-2)
+//   SES_ACCESS_KEY_ID       IAM user with ses:SendEmail
+//   SES_SECRET_ACCESS_KEY
+// With no keys set, the AWS SDK uses the server's own IAM role (e.g. an Amplify compute role).
+const SES_REGION = process.env.SES_REGION ?? "eu-west-2";
+const SES_KEY_ID = process.env.SES_ACCESS_KEY_ID ?? process.env.AWS_ACCESS_KEY_ID;
+const SES_SECRET = process.env.SES_SECRET_ACCESS_KEY ?? process.env.AWS_SECRET_ACCESS_KEY;
+
 const ses = new SESClient({
-  region: process.env.AWS_REGION ?? "eu-west-2",
-  credentials: {
-    accessKeyId:     process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-  },
+  region: SES_REGION,
+  ...(SES_KEY_ID && SES_SECRET
+    ? { credentials: { accessKeyId: SES_KEY_ID, secretAccessKey: SES_SECRET } }
+    : {}),
 });
 
 const FROM = process.env.SES_FROM_EMAIL ?? "hello@jkcurryhouse.co.uk";
@@ -30,7 +39,16 @@ async function sendEmail(to: string, subject: string, html: string, text: string
     await ses.send(cmd);
     return { ok: true };
   } catch (err) {
-    console.error("[SES] Failed to send email:", err);
+    // Shows up in Amplify → Hosting → Monitoring → Hosting compute logs (CloudWatch)
+    const e = err as { name?: string; message?: string };
+    console.error(
+      `[SES] Email NOT sent to ${to} ("${subject}") from ${FROM} in ${SES_REGION}: ${e.name ?? "Error"} — ${e.message ?? err}` +
+        (e.name === "MessageRejected" && /not verified/i.test(e.message ?? "")
+          ? " → Verify this address/domain in SES, or request SES production access to email customers."
+          : !SES_KEY_ID
+          ? " → No SES_ACCESS_KEY_ID set and no IAM role with ses:SendEmail."
+          : "")
+    );
     return { ok: false, error: err };
   }
 }

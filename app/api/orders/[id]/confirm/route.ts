@@ -1,47 +1,35 @@
 import { NextResponse, type NextRequest } from "next/server";
+import Stripe from "stripe";
 import prisma from "@/lib/prisma";
-import { sendOrderConfirmation, sendOrderNotification } from "@/lib/email";
+import { markOnlineOrderPaid } from "@/lib/online-orders";
 
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "sk_test_placeholder", {
+  apiVersion: "2026-06-24.dahlia",
+});
+
+/**
+ * POST /api/orders/[id]/confirm — called by the browser after Stripe says the payment
+ * succeeded. The payment is checked with Stripe before the order is marked paid, so
+ * this can't be used to get an order to the kitchen without paying. The Stripe
+ * webhook does the same thing, whichever arrives first.
+ */
 export async function POST(
-  req: NextRequest,
+  _req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const { name, email, phone } = await req.json();
+    const order = await prisma.order.findUnique({ where: { id: params.id } });
+    if (!order || order.channel !== "online" || !order.stripePaymentIntentId) {
+      return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    }
+    if (order.paymentStatus === "paid") return NextResponse.json({ ok: true, orderId: order.id });
 
-    const order = await prisma.order.update({
-      where: { id: params.id },
-      data: {
-        status: "CONFIRMED",
-        guestEmail: email,
-      },
-      include: { items: true },
-    });
+    const pi = await stripe.paymentIntents.retrieve(order.stripePaymentIntentId);
+    if (pi.status !== "succeeded" || pi.amount !== Math.round(order.total * 100)) {
+      return NextResponse.json({ error: "Payment has not been completed." }, { status: 402 });
+    }
 
-    const ref = order.id.slice(-8).toUpperCase();
-    const mode = order.type === "DELIVERY" ? "delivery" : "takeaway";
-    const eta  = mode === "delivery" ? "40–55 minutes" : "20–30 minutes";
-
-    // Send emails (non-blocking)
-    await Promise.allSettled([
-      sendOrderConfirmation({
-        to: email, name, ref, mode, eta,
-        items: order.items.map((i: { menuItemId: string; quantity: number; price: number }) => ({
-          name: i.menuItemId, quantity: i.quantity, price: i.price,
-        })),
-        total: order.total,
-        address: order.address ?? undefined,
-      }),
-      sendOrderNotification({
-        name, email, phone, ref, mode,
-        items: order.items.map((i: { menuItemId: string; quantity: number; price: number }) => ({
-          name: i.menuItemId, quantity: i.quantity, price: i.price,
-        })),
-        total: order.total,
-        address: order.address ?? undefined,
-      }),
-    ]);
-
+    await markOnlineOrderPaid(order.id, pi.id);
     return NextResponse.json({ ok: true, orderId: order.id });
   } catch (err) {
     console.error("[POST /api/orders/[id]/confirm]", err);

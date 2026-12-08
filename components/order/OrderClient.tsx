@@ -9,6 +9,7 @@ import MenuSection from "./MenuSection";
 import CartSidebar from "./CartSidebar";
 import CheckoutForm from "./CheckoutForm";
 import OrderConfirmation from "./OrderConfirmation";
+import SpendMoreNudge from "./SpendMoreNudge";
 import { ShoppingBag } from "lucide-react";
 import type { MenuItem } from "@/lib/menu-data";
 
@@ -188,6 +189,8 @@ export default function OrderClient({ menu }: { menu: MenuItem[] }) {
                 </div>
               </div>
             </div>
+
+            {step === "browse" && <SpendMoreNudge />}
 
             {/* Mobile cart FAB */}
             {step === "browse" && itemCount > 0 && (
