@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s | JK Curryhouse Chippenham",
   },
   description:
-    "JK Curryhouse in Chippenham, Wiltshire. Award-winning authentic Indian cuisine, online ordering for delivery & takeaway, table reservations. SN15 1HA.",
+    "JK Curryhouse in Chippenham, Wiltshire — the real Indian kitchen. Authentic flavours and homemade warmth, made with love. Order online for delivery or takeaway, or book a table. SN15 1HA.",
   keywords: [
     "Indian restaurant Chippenham",
     "curry house Chippenham",
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title:       "JK Curryhouse — The Real Indian Kitchen | Chippenham",
-    description: "Authentic Indian cuisine in the heart of Chippenham. Dine in, takeaway or get it delivered across SN15.",
+    description: "Authentic flavours. Homemade warmth. Made with love. Dine in, takeaway or delivery across Chippenham SN15.",
     type:        "website",
     locale:      "en_GB",
     url:         SITE_URL,
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   twitter: {
     card:        "summary_large_image",
     title:       "JK Curryhouse — The Real Indian Kitchen | Chippenham",
-    description: "Authentic Indian cuisine in Chippenham. Order online or book a table.",
+    description: "Authentic Indian flavours made with love in Chippenham. Order online or book a table.",
     images:      ["/og-image.jpg"],
   },
   alternates: { canonical: SITE_URL },

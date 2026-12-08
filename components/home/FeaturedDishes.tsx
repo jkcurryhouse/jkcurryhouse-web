@@ -17,7 +17,7 @@ export default function FeaturedDishes({ menu }: { menu: MenuItem[] }) {
           <h2 className="font-display text-4xl md:text-5xl text-charcoal-900 mb-2">Chef&apos;s Selections</h2>
           <div className="gold-divider" />
           <p className="text-gray-500 mt-4 max-w-xl mx-auto font-body text-sm">
-            Our head chef&apos;s personal picks — dishes that have defined JK Curryhouse over the years.
+            Traditional flavours made with heart — a few of our favourites, cooked with the comfort of home.
           </p>
         </div>
 

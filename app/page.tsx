@@ -13,7 +13,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "JK Curryhouse — The Real Indian Kitchen | Chippenham SN15",
   description:
-    "JK Curryhouse — authentic Indian cuisine in Chippenham, Wiltshire. Dine in, order delivery or takeaway online. SN15 1HA. Est. 1998.",
+    "JK Curryhouse — authentic Indian cuisine in Chippenham, Wiltshire. Traditional, home-style dishes made with love. Dine in, order delivery or takeaway online. SN15 1HA.",
   alternates: { canonical: "https://www.jkcurryhouse.co.uk" },
 };
 

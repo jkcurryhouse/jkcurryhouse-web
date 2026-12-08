@@ -47,7 +47,7 @@ export default function Hero() {
       <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
         {/* Eyebrow */}
         <p className="eyebrow eyebrow-dark mb-8 animate-pulse" style={{ animationDuration: "3s" }}>
-          ✦ Est. 1998 · Chippenham, Wiltshire ✦
+          ✦ Made with Love · Chippenham, Wiltshire ✦
         </p>
 
         {/* Main heading — logo lockup styled after the shop sign */}
@@ -65,7 +65,7 @@ export default function Hero() {
 
         {/* Tagline */}
         <p className="font-accent text-gray-300 text-xl md:text-2xl font-light italic leading-relaxed max-w-2xl mx-auto mb-10">
-          &ldquo;Where every dish tells a story from the subcontinent to your table&rdquo;
+          Authentic flavours. Homemade warmth. Made with love.
         </p>
 
         {/* CTAs */}

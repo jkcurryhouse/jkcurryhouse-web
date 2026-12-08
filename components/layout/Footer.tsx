@@ -22,7 +22,7 @@ export default function Footer() {
               <Logo size="md" showMonogram={false} />
             </Link>
             <p className="text-sm leading-relaxed text-gray-500">
-              Authentic Indian cuisine crafted with generations of passion, in the heart of Chippenham.
+              Authentic flavours. Homemade warmth. Made with love — the real Indian kitchen in the heart of Chippenham.
             </p>
             <div className="flex gap-4 mt-5">
               <a href="https://instagram.com" target="_blank" rel="noopener" aria-label="Instagram" className="text-gray-500 hover:text-saffron-400 transition-colors">
