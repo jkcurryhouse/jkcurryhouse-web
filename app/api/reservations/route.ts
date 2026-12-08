@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { sendReservationConfirmation, sendReservationNotification } from "@/lib/email";
+import { sendReservationReceived, sendReservationNotification } from "@/lib/email";
+import { getReservationHistories } from "@/lib/reservation-history";
 import { formatDateDisplay, formatTimeDisplay } from "@/lib/reservations";
 
 const schema = z.object({
@@ -52,7 +53,8 @@ export async function POST(req: NextRequest) {
         name, email, phone,
         date: dateObj, time, partySize,
         specialRequest: specialRequest ?? null,
-        status: "CONFIRMED",
+        // Staff confirm each booking by call or email (see PATCH /api/reservations/[id]).
+        status: "PENDING",
       },
     });
 
@@ -60,7 +62,8 @@ export async function POST(req: NextRequest) {
     const timeDisplay = formatTimeDisplay(time);
 
     await Promise.allSettled([
-      sendReservationConfirmation({
+      // Automatic "we've received your reservation" email to the guest
+      sendReservationReceived({
         to: email, name, date: dateDisplay, time: timeDisplay,
         partySize, reservationId: reservation.id, specialRequest,
       }),
@@ -102,7 +105,11 @@ export async function GET(req: NextRequest) {
       orderBy: [{ date: "asc" }, { time: "asc" }],
     });
 
-    return NextResponse.json({ reservations });
+    // Total bookings each guest has made, shown to staff on every booking
+    const histories = await getReservationHistories(reservations);
+    return NextResponse.json({
+      reservations: reservations.map((r: (typeof reservations)[number]) => ({ ...r, history: histories[r.id] })),
+    });
   } catch (err) {
     console.error("[GET /api/reservations]", err);
     return NextResponse.json({ error: "Failed to fetch reservations." }, { status: 500 });

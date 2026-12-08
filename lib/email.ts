@@ -90,7 +90,65 @@ function emailShell(body: string) {
 </html>`;
 }
 
-// ── Reservation confirmation (to guest) ─────────────────────────────────────
+// Guest-typed text going into an HTML email must be escaped.
+function esc(s: string) {
+  return s
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// ── Reservation received (to guest, sent automatically on booking) ──────────
+// The booking is PENDING at this point; staff confirm it by call or email.
+export async function sendReservationReceived({
+  to, name, date, time, partySize, reservationId, specialRequest,
+}: {
+  to: string; name: string; date: string; time: string;
+  partySize: number; reservationId: string; specialRequest?: string;
+}) {
+  const ref = reservationId.slice(-8).toUpperCase();
+  const subject = `We've received your reservation — ${date} at ${time} | JK Curry House`;
+
+  const body = `
+    <h2 style="margin:0 0 8px;font-family:'Georgia',serif;font-size:24px;color:#0b0b0b;">Reservation Received</h2>
+    <p style="margin:0 0 24px;font-size:15px;color:#5c4033;font-family:Arial,sans-serif;line-height:1.6;">
+      Hi ${esc(name)}, thank you for making a reservation with JK Curry House.
+      Our team will confirm your booking by either call or email.
+    </p>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f0;border:1px solid #e5ddd4;margin-bottom:24px;">
+      <tr><td style="padding:20px 24px;">
+        <table width="100%" cellpadding="0" cellspacing="0">
+          ${row("Date",        esc(date))}
+          ${row("Time",        esc(time))}
+          ${row("Party size",  `${partySize} ${partySize === 1 ? "guest" : "guests"}`)}
+          ${row("Booking ref", `<strong>#${ref}</strong>`)}
+          ${row("Status",      "Awaiting confirmation")}
+          ${specialRequest ? row("Special request", esc(specialRequest)) : ""}
+        </table>
+      </td></tr>
+    </table>
+
+    <p style="font-size:14px;color:#5c4033;font-family:Arial,sans-serif;line-height:1.6;">
+      If you need to change or cancel your booking, please call us on
+      <a href="tel:01249123456" style="color:#8a6416;text-decoration:none;font-weight:bold;">01249 123456</a>.
+    </p>
+
+    <p style="margin:24px 0 0;font-size:14px;color:#8a6416;font-family:'Georgia',serif;font-style:italic;">
+      Authentic flavours. Homemade warmth. Made with love.
+    </p>
+  `;
+
+  const text =
+    `Hi ${name}, thank you for making a reservation with JK Curry House. ` +
+    `Our team will confirm your booking by either call or email.\n\n` +
+    `Date: ${date}\nTime: ${time}\nParty size: ${partySize}\nBooking ref: #${ref}\n` +
+    (specialRequest ? `Special request: ${specialRequest}\n` : "") +
+    `\nTo change or cancel, call us on 01249 123456.`;
+
+  return sendEmail(to, subject, emailShell(body), text);
+}
+
+// ── Reservation confirmation (to guest, sent when staff confirm) ────────────
 export async function sendReservationConfirmation({
   to, name, date, time, partySize, reservationId, specialRequest,
 }: {
@@ -102,7 +160,7 @@ export async function sendReservationConfirmation({
   const body = `
     <h2 style="margin:0 0 8px;font-family:'Georgia',serif;font-size:24px;color:#0b0b0b;">Booking Confirmed ✓</h2>
     <p style="margin:0 0 24px;font-size:15px;color:#5c4033;font-family:Arial,sans-serif;">
-      Thank you, ${name}. We look forward to welcoming you.
+      Thank you, ${esc(name)}. We look forward to welcoming you.
     </p>
 
     <table width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f0;border:1px solid #e5ddd4;margin-bottom:24px;">
@@ -112,7 +170,7 @@ export async function sendReservationConfirmation({
           ${row("Time",          time)}
           ${row("Party size",    `${partySize} ${partySize === 1 ? "guest" : "guests"}`)}
           ${row("Booking ref",   `<strong>#${reservationId.slice(-8).toUpperCase()}</strong>`)}
-          ${specialRequest ? row("Special request", specialRequest) : ""}
+          ${specialRequest ? row("Special request", esc(specialRequest)) : ""}
         </table>
       </td></tr>
     </table>
@@ -147,14 +205,14 @@ export async function sendReservationNotification({
     <table width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f0;border:1px solid #e5ddd4;margin:16px 0;">
       <tr><td style="padding:20px 24px;">
         <table width="100%" cellpadding="0" cellspacing="0">
-          ${row("Name",           name)}
-          ${row("Email",          email)}
-          ${row("Phone",          phone)}
+          ${row("Name",           esc(name))}
+          ${row("Email",          esc(email))}
+          ${row("Phone",          esc(phone))}
           ${row("Date",           date)}
           ${row("Time",           time)}
           ${row("Party size",     `${partySize} guests`)}
           ${row("Booking ref",    `#${reservationId.slice(-8).toUpperCase()}`)}
-          ${specialRequest ? row("Special request", `<em>${specialRequest}</em>`) : ""}
+          ${specialRequest ? row("Special request", `<em>${esc(specialRequest)}</em>`) : ""}
         </table>
       </td></tr>
     </table>

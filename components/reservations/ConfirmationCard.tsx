@@ -24,10 +24,10 @@ export default function ConfirmationCard({
       <div className="bg-green-50 border border-green-200 px-6 py-5 flex items-start gap-4">
         <CheckCircle size={24} className="text-green-500 shrink-0 mt-0.5" />
         <div>
-          <h3 className="font-display text-xl text-green-800 mb-1">Table Booked!</h3>
+          <h3 className="font-display text-xl text-green-800 mb-1">Thank you for your reservation!</h3>
           <p className="text-green-700 text-sm font-body">
-            Your reservation is confirmed. A confirmation email has been sent to{" "}
-            <strong>{guestEmail}</strong>.
+            Our team will confirm your booking by either call or email. We&rsquo;ve sent your
+            reservation details to <strong>{guestEmail}</strong>.
           </p>
         </div>
       </div>
@@ -44,11 +44,17 @@ export default function ConfirmationCard({
           <DetailRow icon={<Calendar size={16} />} label="Date"        value={booking.date} />
           <DetailRow icon={<Clock size={16} />}    label="Time"        value={booking.time} />
           <DetailRow icon={<Users size={16} />}    label="Party"       value={`${booking.partySize} ${booking.partySize === 1 ? "guest" : "guests"}`} />
-          <DetailRow icon={<Mail size={16} />}     label="Confirmed to" value={guestEmail} />
+          <DetailRow icon={<Mail size={16} />}     label="Email" value={guestEmail} />
           <div className="pt-2 border-t border-gray-100">
-            <span className="inline-flex items-center gap-1.5 bg-green-100 text-green-700 text-xs px-3 py-1.5 font-body font-medium">
-              <CheckCircle size={12} />{booking.status}
-            </span>
+            {booking.status === "CONFIRMED" ? (
+              <span className="inline-flex items-center gap-1.5 bg-green-100 text-green-700 text-xs px-3 py-1.5 font-body font-medium">
+                <CheckCircle size={12} />Confirmed
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-xs px-3 py-1.5 font-body font-medium">
+                <Clock size={12} />Awaiting confirmation
+              </span>
+            )}
           </div>
         </div>
       </div>

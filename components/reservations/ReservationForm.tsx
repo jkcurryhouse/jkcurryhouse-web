@@ -207,7 +207,7 @@ export default function ReservationForm() {
           <Input label="Full name" type="text" autoComplete="name" required error={formErrors.name} {...register("name")} />
           <Input label="Phone number" type="tel" autoComplete="tel" placeholder="07700 000000" required error={formErrors.phone} {...register("phone")} />
         </div>
-        <Input label="Email address" type="email" autoComplete="email" required error={formErrors.email} hint="Your confirmation will be sent here." {...register("email")} />
+        <Input label="Email address" type="email" autoComplete="email" required error={formErrors.email} hint="Your reservation details will be sent here." {...register("email")} />
       </FormSection>
 
       {/* Step 3 */}

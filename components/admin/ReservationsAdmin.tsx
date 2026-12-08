@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { format, parseISO } from "date-fns";
-import { Calendar, Users, Phone, Mail, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw } from "lucide-react";
+import { Calendar, Users, Phone, Mail, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, History } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
@@ -17,6 +17,26 @@ interface Reservation {
   specialRequest?: string;
   status: "PENDING" | "CONFIRMED" | "CANCELLED";
   createdAt: string;
+  /** Total bookings this guest has made (matched by email or phone) */
+  history?: { total: number; cancelled: number };
+}
+
+function HistoryBadge({ history }: { history?: Reservation["history"] }) {
+  if (!history) return null;
+  const { total, cancelled } = history;
+  const isFirst = total <= 1;
+  return (
+    <span
+      title="Total reservations this guest has made (matched by email or phone), including this one"
+      className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 font-body font-medium ${
+        isFirst ? "bg-sky-50 text-sky-700" : "bg-saffron-50 text-charcoal-800 border border-gold/40"
+      }`}
+    >
+      <History size={11} />
+      {isFirst ? "First booking" : `${total} bookings`}
+      {cancelled > 0 && <span className="text-red-600">· {cancelled} cancelled</span>}
+    </span>
+  );
 }
 
 const STATUS_STYLES = {
@@ -60,7 +80,17 @@ export default function ReservationsAdmin() {
         body: JSON.stringify({ status }),
       });
       if (!res.ok) throw new Error();
-      toast(`Reservation ${status.toLowerCase()}.`, "success");
+      const json = await res.json().catch(() => ({}));
+      if (status === "CONFIRMED") {
+        toast(
+          json.emailSent
+            ? "Reservation confirmed. Confirmation email sent to the guest."
+            : "Reservation confirmed, but the email could not be sent. Please call the guest.",
+          json.emailSent ? "success" : "error"
+        );
+      } else {
+        toast(`Reservation ${status.toLowerCase()}.`, "success");
+      }
       fetchReservations();
     } catch {
       toast("Could not update reservation.", "error");
@@ -167,7 +197,10 @@ export default function ReservationsAdmin() {
 
                         {/* Guest info */}
                         <div className="flex-1 min-w-0">
-                          <p className="font-body font-semibold text-charcoal-800">{r.name}</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-body font-semibold text-charcoal-800">{r.name}</p>
+                            <HistoryBadge history={r.history} />
+                          </div>
                           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
                             <span className="flex items-center gap-1 text-xs text-gray-500 font-body">
                               <Phone size={11} />{r.phone}
