@@ -90,10 +90,10 @@ function emailShell(body: string) {
         <tr>
           <td style="background:#f9f6f2;border-top:1px solid #e5ddd4;padding:24px 40px;text-align:center;">
             <p style="margin:0;font-size:12px;color:#9b8679;font-family:Arial,sans-serif;">
-              12 Market Place, Chippenham, Wiltshire, SN15 1HA<br/>
-              <a href="tel:01249123456" style="color:#8a6416;text-decoration:none;">01249 123456</a>
+              19 The Bridge, Chippenham, Wiltshire, SN15 1HA<br/>
+              <a href="tel:01249736994" style="color:#8a6416;text-decoration:none;">01249 736994</a>
               &nbsp;·&nbsp;
-              <a href="mailto:hello@jkcurryhouse.co.uk" style="color:#8a6416;text-decoration:none;">hello@jkcurryhouse.co.uk</a>
+              <a href="mailto:admin@jkcurryhouse.co.uk" style="color:#8a6416;text-decoration:none;">admin@jkcurryhouse.co.uk</a>
             </p>
             <p style="margin:12px 0 0;font-size:11px;color:#c4b5a8;font-family:Arial,sans-serif;">
               © ${new Date().getFullYear()} JK Curryhouse. All rights reserved.
@@ -148,7 +148,7 @@ export async function sendReservationReceived({
 
     <p style="font-size:14px;color:#5c4033;font-family:Arial,sans-serif;line-height:1.6;">
       If you need to change or cancel your booking, please call us on
-      <a href="tel:01249123456" style="color:#8a6416;text-decoration:none;font-weight:bold;">01249 123456</a>.
+      <a href="tel:01249736994" style="color:#8a6416;text-decoration:none;font-weight:bold;">01249 736994</a>.
     </p>
 
     <p style="margin:24px 0 0;font-size:14px;color:#8a6416;font-family:'Georgia',serif;font-style:italic;">
@@ -161,7 +161,7 @@ export async function sendReservationReceived({
     `Our team will confirm your booking by either call or email.\n\n` +
     `Date: ${date}\nTime: ${time}\nParty size: ${partySize}\nBooking ref: #${ref}\n` +
     (specialRequest ? `Special request: ${specialRequest}\n` : "") +
-    `\nTo change or cancel, call us on 01249 123456.`;
+    `\nTo change or cancel, call us on 01249 736994.`;
 
   return sendEmail(to, subject, emailShell(body), text);
 }
@@ -195,7 +195,7 @@ export async function sendReservationConfirmation({
 
     <p style="font-size:14px;color:#5c4033;font-family:Arial,sans-serif;line-height:1.6;">
       If you need to change or cancel your booking, please call us on
-      <a href="tel:01249123456" style="color:#8a6416;text-decoration:none;font-weight:bold;">01249 123456</a>
+      <a href="tel:01249736994" style="color:#8a6416;text-decoration:none;font-weight:bold;">01249 736994</a>
       at least 2 hours before your reservation.
     </p>
 
@@ -204,7 +204,7 @@ export async function sendReservationConfirmation({
     </p>
   `;
 
-  const text = `Booking Confirmed!\n\nThank you, ${name}.\n\nDate: ${date}\nTime: ${time}\nParty: ${partySize}\nRef: ${reservationId}\n\nTo change or cancel: 01249 123456`;
+  const text = `Booking Confirmed!\n\nThank you, ${name}.\n\nDate: ${date}\nTime: ${time}\nParty: ${partySize}\nRef: ${reservationId}\n\nTo change or cancel: 01249 736994`;
 
   return sendEmail(to, subject, emailShell(body), text);
 }
@@ -284,7 +284,7 @@ export async function sendOrderConfirmation({
       </td></tr>
     </table>
     <p style="font-size:13px;color:#9b8679;font-family:Arial,sans-serif;">
-      Questions? Call us on <a href="tel:01249123456" style="color:#8a6416;">01249 123456</a>.
+      Questions? Call us on <a href="tel:01249736994" style="color:#8a6416;">01249 736994</a>.
     </p>
   `;
   const text = `Order confirmed #${ref}. ${mode === "delivery" ? `Delivery in ${eta}` : `Ready in ${eta}`}. Total: £${total.toFixed(2)}`;

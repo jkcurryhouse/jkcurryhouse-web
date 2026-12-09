@@ -70,8 +70,8 @@ export default function Navbar() {
 
           {/* Right side */}
           <div className="hidden lg:flex items-center gap-4">
-            <a href="tel:01249123456" className="flex items-center gap-2 text-gray-300 hover:text-saffron-400 text-sm transition-colors">
-              <Phone size={15} />01249 123456
+            <a href="tel:01249736994" className="flex items-center gap-2 text-gray-300 hover:text-saffron-400 text-sm transition-colors">
+              <Phone size={15} />01249 736994
             </a>
 
             {/* Cart badge */}
@@ -157,8 +157,8 @@ export default function Navbar() {
               </Link>
             ))}
             <div className="pt-4 flex flex-col gap-3">
-              <a href="tel:01249123456" className="flex items-center gap-2 text-gray-300 text-sm">
-                <Phone size={15} /> 01249 123456
+              <a href="tel:01249736994" className="flex items-center gap-2 text-gray-300 text-sm">
+                <Phone size={15} /> 01249 736994
               </a>
               {user ? (
                 <>

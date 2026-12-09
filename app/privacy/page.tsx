@@ -51,7 +51,7 @@ export default function PrivacyPage() {
           <Section num="1" title="Who We Are">
             <p>
               JK Curryhouse (&ldquo;JK Curryhouse&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;)
-              is a restaurant business registered in England &amp; Wales, operating from 12 Market Place,
+              is a restaurant business registered in England &amp; Wales, operating from 19 The Bridge,
               Chippenham, Wiltshire, SN15 1HA. We are the data controller for personal data collected
               through this website.
             </p>
@@ -96,8 +96,8 @@ export default function PrivacyPage() {
             </p>
             <p>
               To request deletion of your account and associated personal data, email{" "}
-              <a href="mailto:hello@jkcurryhouse.co.uk" className="text-spice-500 hover:underline">
-                hello@jkcurryhouse.co.uk
+              <a href="mailto:admin@jkcurryhouse.co.uk" className="text-spice-500 hover:underline">
+                admin@jkcurryhouse.co.uk
               </a>. We will respond within 30 days.
             </p>
           </Section>
@@ -114,8 +114,8 @@ export default function PrivacyPage() {
             </ul>
             <p>
               To exercise any right, contact us at{" "}
-              <a href="mailto:hello@jkcurryhouse.co.uk" className="text-spice-500 hover:underline">
-                hello@jkcurryhouse.co.uk
+              <a href="mailto:admin@jkcurryhouse.co.uk" className="text-spice-500 hover:underline">
+                admin@jkcurryhouse.co.uk
               </a>. You may also lodge a complaint with the ICO at{" "}
               <a href="https://ico.org.uk" target="_blank" rel="noopener" className="text-spice-500 hover:underline">
                 ico.org.uk
@@ -156,10 +156,10 @@ export default function PrivacyPage() {
 
           <Section num="10" title="Contact">
             <p>
-              Data controller: JK Curryhouse, 12 Market Place, Chippenham,
+              Data controller: JK Curryhouse, 19 The Bridge, Chippenham,
               SN15 1HA. For data requests or complaints:{" "}
-              <a href="mailto:hello@jkcurryhouse.co.uk" className="text-spice-500 hover:underline">
-                hello@jkcurryhouse.co.uk
+              <a href="mailto:admin@jkcurryhouse.co.uk" className="text-spice-500 hover:underline">
+                admin@jkcurryhouse.co.uk
               </a>
             </p>
           </Section>

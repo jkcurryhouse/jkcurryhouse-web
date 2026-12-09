@@ -169,7 +169,7 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
           <ShoppingBag size={16} className="text-green-600 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-body font-medium text-green-800">Collect from JK Curryhouse</p>
-            <p className="text-xs text-green-700 font-body">12 Market Place, Chippenham, SN15 1HA · Ready in 20–30 min</p>
+            <p className="text-xs text-green-700 font-body">19 The Bridge, Chippenham, SN15 1HA · Ready in 20–30 min</p>
           </div>
         </div>
       )}

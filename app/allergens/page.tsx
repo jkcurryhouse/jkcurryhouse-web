@@ -55,7 +55,7 @@ export default function AllergensPage() {
 
         {/* Contact first */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-12">
-          <a href="tel:01249123456"
+          <a href="tel:01249736994"
             className="flex items-center gap-4 bg-white border border-gray-200 p-4 hover:border-spice-300 transition-colors group">
             <div className="w-10 h-10 bg-spice-500 flex items-center justify-center shrink-0">
               <Phone size={18} className="text-white" />
@@ -64,10 +64,10 @@ export default function AllergensPage() {
               <p className="font-body font-semibold text-charcoal-800 text-sm group-hover:text-spice-600 transition-colors">
                 Call us about allergens
               </p>
-              <p className="text-spice-500 text-sm font-body">01249 123456</p>
+              <p className="text-spice-500 text-sm font-body">01249 736994</p>
             </div>
           </a>
-          <a href="mailto:hello@jkcurryhouse.co.uk"
+          <a href="mailto:admin@jkcurryhouse.co.uk"
             className="flex items-center gap-4 bg-white border border-gray-200 p-4 hover:border-spice-300 transition-colors group">
             <div className="w-10 h-10 bg-spice-500 flex items-center justify-center shrink-0">
               <Mail size={18} className="text-white" />
@@ -76,7 +76,7 @@ export default function AllergensPage() {
               <p className="font-body font-semibold text-charcoal-800 text-sm group-hover:text-spice-600 transition-colors">
                 Email your requirements
               </p>
-              <p className="text-spice-500 text-sm font-body truncate">hello@jkcurryhouse.co.uk</p>
+              <p className="text-spice-500 text-sm font-body truncate">admin@jkcurryhouse.co.uk</p>
             </div>
           </a>
         </div>

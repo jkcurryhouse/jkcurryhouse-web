@@ -63,7 +63,7 @@ export default function ConfirmationCard({
         <p className="font-body text-sm font-semibold text-amber-800">Good to know</p>
         <ul className="text-xs text-amber-700 font-body space-y-1 list-disc list-inside">
           <li>We hold reserved tables for 15 minutes past the booking time.</li>
-          <li>To cancel or amend, call us on <a href="tel:01249123456" className="underline">01249 123456</a> at least 2 hours before.</li>
+          <li>To cancel or amend, call us on <a href="tel:01249736994" className="underline">01249 736994</a> at least 2 hours before.</li>
           <li>Please let your server know about any allergies on arrival.</li>
         </ul>
       </div>

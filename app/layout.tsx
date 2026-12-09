@@ -78,10 +78,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               url: SITE_URL,
               logo: `${SITE_URL}/brand/jk-monogram.png`,
               image: `${SITE_URL}/og-image.jpg`,
-              telephone: "+441249123456",
+              telephone: "+441249736994",
               address: {
                 "@type": "PostalAddress",
-                streetAddress: "12 Market Place",
+                streetAddress: "19 The Bridge",
                 addressLocality: "Chippenham",
                 addressRegion: "Wiltshire",
                 postalCode: "SN15 1HA",

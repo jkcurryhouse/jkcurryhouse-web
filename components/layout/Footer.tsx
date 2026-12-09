@@ -53,15 +53,15 @@ export default function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-start gap-2">
                 <MapPin size={16} className="text-gold mt-0.5 shrink-0" />
-                <span>12 Market Place, Chippenham, Wiltshire, SN15 1HA</span>
+                <span>19 The Bridge, Chippenham, Wiltshire, SN15 1HA</span>
               </li>
               <li className="flex items-center gap-2">
                 <Phone size={16} className="text-gold shrink-0" />
-                <a href="tel:01249123456" className="hover:text-saffron-400 transition-colors">01249 123456</a>
+                <a href="tel:01249736994" className="hover:text-saffron-400 transition-colors">01249 736994</a>
               </li>
               <li className="flex items-center gap-2">
                 <Mail size={16} className="text-gold shrink-0" />
-                <a href="mailto:hello@jkcurryhouse.co.uk" className="hover:text-saffron-400 transition-colors">hello@jkcurryhouse.co.uk</a>
+                <a href="mailto:admin@jkcurryhouse.co.uk" className="hover:text-saffron-400 transition-colors">admin@jkcurryhouse.co.uk</a>
               </li>
             </ul>
           </div>

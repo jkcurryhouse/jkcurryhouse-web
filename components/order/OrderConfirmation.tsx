@@ -74,7 +74,7 @@ export default function OrderConfirmation({ order }: { order: OrderDetails }) {
                 {order.mode === "delivery" ? "Delivery — 40–55 min" : "Takeaway — ready in 20–30 min"}
               </p>
               {order.mode === "takeaway" && (
-                <p className="text-xs text-gray-500 font-body">12 Market Place, Chippenham, SN15 1HA</p>
+                <p className="text-xs text-gray-500 font-body">19 The Bridge, Chippenham, SN15 1HA</p>
               )}
             </div>
           </div>

@@ -124,7 +124,7 @@ export default function OrderClient({ menu }: { menu: MenuItem[] }) {
           <h1 className="font-display text-5xl md:text-6xl text-white mb-3">Order Online</h1>
           <div className="gold-divider" />
           <p className="text-gray-400 mt-4 text-sm font-body">
-            Delivery across SN15 · Takeaway from 12 Market Place · Secure payment via Stripe
+            Delivery across SN15 · Takeaway from 19 The Bridge · Secure payment via Stripe
           </p>
         </div>
       </div>
