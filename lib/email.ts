@@ -258,6 +258,9 @@ export async function sendOrderConfirmation({
   total: number; address?: string;
 }) {
   const subject = `Order confirmed #${ref} — JK Curryhouse`;
+  const payNote = mode === "delivery"
+    ? "Pay the driver when your order arrives"
+    : "Pay in the shop when you collect";
   const itemRows = items
     .map((i) => row(i.name + (i.quantity > 1 ? ` × ${i.quantity}` : ""), `£${(i.price * i.quantity).toFixed(2)}`))
     .join("");
@@ -265,7 +268,7 @@ export async function sendOrderConfirmation({
   const body = `
     <h2 style="margin:0 0 8px;font-family:'Georgia',serif;font-size:24px;color:#0b0b0b;">Order Confirmed ✓</h2>
     <p style="margin:0 0 20px;font-size:15px;color:#5c4033;font-family:Arial,sans-serif;">
-      Thank you, ${name}! We&apos;re preparing your order now.
+      Thank you, ${esc(name)}! We&apos;re preparing your order now.
     </p>
     <table width="100%" cellpadding="0" cellspacing="0" style="background:#faf6f0;border:1px solid #e5ddd4;margin-bottom:20px;">
       <tr><td style="padding:20px 24px;">
@@ -273,21 +276,24 @@ export async function sendOrderConfirmation({
           ${row("Order ref", `<strong>#${ref}</strong>`)}
           ${row("Type", mode === "delivery" ? "Delivery" : "Takeaway")}
           ${row("Est. time", eta)}
-          ${address ? row("Address", address) : ""}
+          ${address ? row("Address", esc(address)) : ""}
           <tr><td colspan="2" style="padding:12px 0 6px;font-size:12px;color:#9b8679;font-family:Arial,sans-serif;border-top:1px solid #e5ddd4;">Items</td></tr>
           ${itemRows}
           <tr>
-            <td style="padding:8px 0 0;font-size:15px;color:#0b0b0b;font-family:'Georgia',serif;font-weight:bold;border-top:1px solid #e5ddd4;">Total</td>
+            <td style="padding:8px 0 0;font-size:15px;color:#0b0b0b;font-family:'Georgia',serif;font-weight:bold;border-top:1px solid #e5ddd4;">Total to pay</td>
             <td style="padding:8px 0 0;font-size:15px;color:#8a6416;font-family:'Georgia',serif;font-weight:bold;border-top:1px solid #e5ddd4;">£${total.toFixed(2)}</td>
           </tr>
         </table>
       </td></tr>
     </table>
+    <p style="margin:0 0 16px;padding:12px 16px;background:#fff8e6;border:1px solid #e8d28a;font-size:14px;color:#0b0b0b;font-family:Arial,sans-serif;">
+      <strong>Payment:</strong> ${payNote}. Nothing has been charged online.
+    </p>
     <p style="font-size:13px;color:#9b8679;font-family:Arial,sans-serif;">
       Questions? Call us on <a href="tel:01249736994" style="color:#8a6416;">01249 736994</a>.
     </p>
   `;
-  const text = `Order confirmed #${ref}. ${mode === "delivery" ? `Delivery in ${eta}` : `Ready in ${eta}`}. Total: £${total.toFixed(2)}`;
+  const text = `Order confirmed #${ref}. ${mode === "delivery" ? `Delivery in ${eta}` : `Ready in ${eta}`}. Total to pay: £${total.toFixed(2)}. ${payNote}.`;
   return sendEmail(to, subject, emailShell(body), text);
 }
 
@@ -300,7 +306,8 @@ export async function sendOrderNotification({
   items: { name: string; quantity: number; price: number }[];
   total: number; address?: string;
 }) {
-  const subject = `New ${mode} order #${ref} — £${total.toFixed(2)}`;
+  const subject = `New ${mode} order #${ref} — £${total.toFixed(2)} to pay`;
+  const payDue = mode === "delivery" ? "UNPAID — driver to collect payment" : "UNPAID — take payment on collection";
   const itemRows = items
     .map((i) => row(i.name + (i.quantity > 1 ? ` × ${i.quantity}` : ""), `£${(i.price * i.quantity).toFixed(2)}`))
     .join("");
@@ -311,10 +318,11 @@ export async function sendOrderNotification({
         <table width="100%" cellpadding="0" cellspacing="0">
           ${row("Ref",    `#${ref}`)}
           ${row("Type",   mode === "delivery" ? "Delivery" : "Takeaway")}
-          ${row("Name",   name)}
-          ${row("Email",  email)}
-          ${row("Phone",  phone)}
-          ${address ? row("Address", address) : ""}
+          ${row("Payment", `<strong style="color:#b42318;">${payDue}</strong>`)}
+          ${row("Name",   esc(name))}
+          ${row("Email",  esc(email))}
+          ${row("Phone",  esc(phone))}
+          ${address ? row("Address", esc(address)) : ""}
           <tr><td colspan="2" style="padding:12px 0 6px;font-size:12px;color:#9b8679;font-family:Arial,sans-serif;border-top:1px solid #e5ddd4;">Items</td></tr>
           ${itemRows}
           <tr>
@@ -325,6 +333,6 @@ export async function sendOrderNotification({
       </td></tr>
     </table>
   `;
-  const text = `New order #${ref}: ${name}, £${total.toFixed(2)}, ${mode}. Phone: ${phone}`;
+  const text = `New order #${ref}: ${name}, £${total.toFixed(2)}, ${mode}. Phone: ${phone}. ${payDue}`;
   return sendEmail(FROM, subject, emailShell(body), text);
 }

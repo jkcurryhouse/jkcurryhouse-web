@@ -1,27 +1,26 @@
 "use client";
 import { useState } from "react";
-import { PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/Toast";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import { formatPrice } from "@/lib/utils";
-import { ArrowLeft, MapPin, ShoppingBag, Tag } from "lucide-react";
+import { ArrowLeft, Banknote, MapPin, ShoppingBag, Tag } from "lucide-react";
 
 interface CheckoutFormProps {
-  clientSecret: string;
-  orderId: string;
   onBack: () => void;
   onSuccess: (orderId: string) => void;
 }
 
-export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess }: CheckoutFormProps) {
-  const stripe   = useStripe();
-  const elements = useElements();
+/**
+ * Last step of ordering. There is no online payment: the order is placed here and the
+ * customer pays in the shop when collecting, or pays the driver on delivery.
+ */
+export default function CheckoutForm({ onBack, onSuccess }: CheckoutFormProps) {
   const { user } = useAuth();
   const {
-    mode, deliveryAddress, setAddress, total, items,
+    mode, deliveryAddress, setAddress, total, subtotal, items,
     deliveryFee, discount, discountCode, discountLabel, autoOfferApplied,
   } = useCart();
   const { toast } = useToast();
@@ -29,12 +28,10 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
   const [name,  setName]  = useState(user?.name  ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [phone, setPhone] = useState("");
-  const [paying, setPaying] = useState(false);
+  const [placing, setPlacing] = useState(false);
 
-  void clientSecret;
-
-  const handlePay = async () => {
-    if (!stripe || !elements) return;
+  const handlePlaceOrder = async () => {
+    if (placing) return;
     if (mode === "delivery" && !deliveryAddress.trim()) {
       toast("Please enter your delivery address.", "error");
       return;
@@ -44,62 +41,56 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
       return;
     }
 
-    setPaying(true);
+    setPlacing(true);
     try {
-      // Save contact details on the order first, so the restaurant's POS has them
-      // even if this page is closed straight after paying.
-      const saved = await fetch(`/api/orders/${orderId}/details`, {
+      // Prices, discount and delivery fee are all checked again on the server
+      const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          mode,
+          items: items.map(({ item, quantity }) => ({
+            menuItemId: item.baseId ?? item.id,
+            name: item.name,
+            price: item.price,
+            quantity,
+            options: (item.chosen ?? []).map((c) => ({ groupId: c.groupId, optionId: c.optionId })),
+          })),
+          subtotal,
+          deliveryFee,
+          discount,
+          discountCode: discountCode || undefined,
+          total,
+          deliveryAddress: mode === "delivery" ? deliveryAddress : undefined,
+          userId: user?.userId,
           name, email, phone,
-          address: mode === "delivery" ? deliveryAddress : undefined,
         }),
       });
-      if (!saved.ok) {
-        const data = await saved.json().catch(() => ({}));
-        toast(data.error ?? "Please check your details and try again.", "error");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.orderId) {
+        toast(data.error ?? "Could not place your order. Please try again.", "error");
         return;
       }
 
-      const { error, paymentIntent } = await stripe.confirmPayment({
-        elements,
-        redirect: "if_required",
-        confirmParams: {
-          payment_method_data: { billing_details: { name, email } },
-          return_url: `${window.location.origin}/order/confirmation/${orderId}`,
-        },
-      });
-
-      if (error) {
-        toast(error.message ?? "Payment failed. Please try again.", "error");
-        return;
+      // Mark personalised discount code as redeemed
+      if (discountCode && !autoOfferApplied && user) {
+        await fetch("/api/offers/redeem", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: user.userId, code: discountCode }),
+        }).catch(() => {}); // non-blocking
       }
 
-      if (paymentIntent?.status === "succeeded") {
-        // Mark the order paid (checked with Stripe) — it then appears on the POS
-        await fetch(`/api/orders/${orderId}/confirm`, { method: "POST" });
-
-        // Mark personalised discount code as redeemed
-        if (discountCode && !autoOfferApplied && user) {
-          await fetch("/api/offers/redeem", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ userId: user.userId, code: discountCode }),
-          }).catch(() => {}); // non-blocking
-        }
-
-        // Trigger personalisation engine to assign any newly unlocked offers
-        if (user) {
-          fetch(`/api/offers/user?userId=${user.userId}`).catch(() => {});
-        }
-
-        onSuccess(orderId);
+      // Trigger personalisation engine to assign any newly unlocked offers
+      if (user) {
+        fetch(`/api/offers/user?userId=${user.userId}`).catch(() => {});
       }
+
+      onSuccess(data.orderId);
     } catch {
       toast("Something went wrong. Please try again.", "error");
     } finally {
-      setPaying(false);
+      setPlacing(false);
     }
   };
 
@@ -174,19 +165,26 @@ export default function CheckoutForm({ clientSecret, orderId, onBack, onSuccess 
         </div>
       )}
 
-      {/* Stripe payment */}
-      <div className="space-y-2">
-        <p className="font-display text-lg text-charcoal-900">Payment</p>
-        <div className="border border-gray-200 p-4 bg-white">
-          <PaymentElement />
+      {/* Payment on collection / delivery */}
+      <div className="bg-saffron-50 border border-gold/30 p-4 flex items-start gap-3">
+        <Banknote size={18} className="text-spice-500 shrink-0 mt-0.5" />
+        <div>
+          <p className="text-sm font-body font-medium text-charcoal-900">
+            {mode === "delivery" ? "Pay the driver on delivery" : "Pay when you collect"}
+          </p>
+          <p className="text-xs text-gray-600 font-body">
+            {mode === "delivery"
+              ? "No payment is taken online. Please pay the driver when your order arrives."
+              : "No payment is taken online. Please pay in the shop when you collect your order."}
+          </p>
         </div>
       </div>
 
-      <Button onClick={handlePay} loading={paying} size="lg" className="w-full">
-        Pay {formatPrice(total)}
+      <Button onClick={handlePlaceOrder} loading={placing} size="lg" className="w-full">
+        Place order · {formatPrice(total)}
       </Button>
       <p className="text-xs text-gray-400 font-body text-center">
-        Secured by Stripe. Your card details are never stored by us.
+        We&apos;ll email your confirmation straight away.
       </p>
     </div>
   );

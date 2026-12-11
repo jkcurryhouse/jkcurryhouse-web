@@ -195,7 +195,7 @@ export default function CartSidebar({ onCheckout }: CartSidebarProps) {
           Checkout <ChevronRight size={16} />
         </Button>
         <p className="text-xs text-gray-400 font-body text-center mt-2">
-          Secure payment via Stripe
+          Pay when you collect, or pay the driver on delivery
         </p>
       </div>
     </div>

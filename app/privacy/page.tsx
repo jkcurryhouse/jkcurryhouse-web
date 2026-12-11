@@ -43,7 +43,7 @@ export default function PrivacyPage() {
             <li>We collect only what we need to run your orders, reservations and account.</li>
             <li>We never sell your data or share it with advertisers.</li>
             <li>You can request deletion of your data at any time.</li>
-            <li>We use Stripe for payments — we never see your full card number.</li>
+            <li>We don&apos;t take payments online — you pay in the shop or on delivery, so we never hold your card details.</li>
           </ul>
         </div>
 
@@ -61,7 +61,7 @@ export default function PrivacyPage() {
             <p>We collect the following categories of personal data:</p>
             <ul className="list-disc pl-5 space-y-1">
               <li><strong>Account data:</strong> name, email address, hashed password (stored by AWS Cognito)</li>
-              <li><strong>Order data:</strong> items ordered, delivery address, payment reference (not card details)</li>
+              <li><strong>Order data:</strong> items ordered, delivery address, payment status (we never collect card details online)</li>
               <li><strong>Reservation data:</strong> name, phone number, email, party size, date &amp; time, special requests</li>
               <li><strong>Usage data:</strong> pages visited, browser type, device type (via optional analytics)</li>
               <li><strong>Cookie data:</strong> session tokens, consent preferences</li>
@@ -136,7 +136,6 @@ export default function PrivacyPage() {
           <Section num="8" title="Third-Party Services">
             <p>We share data with the following processors, all of whom are GDPR-compliant:</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong>Stripe</strong> — payment processing (PCI DSS Level 1 certified)</li>
               <li><strong>AWS Cognito</strong> — user authentication and account management</li>
               <li><strong>AWS RDS</strong> — encrypted database hosting (eu-west-2)</li>
               <li><strong>AWS SES</strong> — transactional email delivery</li>
@@ -149,8 +148,8 @@ export default function PrivacyPage() {
             <p>
               All data is encrypted in transit (TLS 1.2+) and at rest. Our AWS infrastructure is
               hosted in the eu-west-2 (London) region. Passwords are never stored — authentication
-              is handled entirely by AWS Cognito. Payment card data is processed directly by Stripe
-              and never passes through our servers.
+              is handled entirely by AWS Cognito. We do not take card payments online, so no card
+              data is collected or stored by this website.
             </p>
           </Section>
 

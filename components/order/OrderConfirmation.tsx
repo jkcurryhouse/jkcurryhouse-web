@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle, Clock, MapPin, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { Banknote, CheckCircle, Clock, MapPin, ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import Button from "@/components/ui/Button";
 
@@ -59,8 +59,18 @@ export default function OrderConfirmation({ order }: { order: OrderDetails }) {
           </ul>
 
           <div className="border-t border-gray-100 pt-3 flex justify-between font-display text-lg text-charcoal-900">
-            <span>Total Paid</span>
+            <span>Total to Pay</span>
             <span>£{order.total.toFixed(2)}</span>
+          </div>
+
+          {/* Payment */}
+          <div className="flex items-start gap-3 p-3 bg-saffron-50 border border-gold/30">
+            <Banknote size={16} className="text-spice-500 shrink-0 mt-0.5" />
+            <p className="text-sm font-body text-charcoal-900">
+              {order.mode === "delivery"
+                ? "Please pay the driver when your order arrives."
+                : "Please pay in the shop when you collect your order."}
+            </p>
           </div>
 
           {/* Mode */}

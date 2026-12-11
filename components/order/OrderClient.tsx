@@ -1,7 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements } from "@stripe/react-stripe-js";
 import { useCart } from "@/context/CartContext";
 import { useToast } from "@/components/ui/Toast";
 import OrderModePicker from "./OrderModePicker";
@@ -13,16 +11,7 @@ import SpendMoreNudge from "./SpendMoreNudge";
 import { ShoppingBag } from "lucide-react";
 import type { MenuItem } from "@/lib/menu-data";
 
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "pk_test_placeholder"
-);
-
 type Step = "browse" | "checkout" | "confirmed";
-
-interface PendingOrder {
-  orderId: string;
-  clientSecret: string;
-}
 
 interface ConfirmedOrder {
   orderId: string;
@@ -34,12 +23,10 @@ interface ConfirmedOrder {
 }
 
 export default function OrderClient({ menu }: { menu: MenuItem[] }) {
-  const { items, mode, total, subtotal, deliveryFee, discount, discountCode, deliveryAddress, itemCount } = useCart();
+  const { items, mode, total, deliveryAddress, itemCount } = useCart();
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("browse");
-  const [pending, setPending] = useState<PendingOrder | null>(null);
   const [confirmed, setConfirmed] = useState<ConfirmedOrder | null>(null);
-  const [creatingIntent, setCreatingIntent] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
 
   // Keep mobile cart badge updated
@@ -47,7 +34,8 @@ export default function OrderClient({ menu }: { menu: MenuItem[] }) {
     if (itemCount === 0) setMobileCartOpen(false);
   }, [itemCount]);
 
-  const handleCheckout = async () => {
+  // No online payment: checkout is just the details step, where the order is placed
+  const handleCheckout = () => {
     if (items.length === 0) {
       toast("Add some items before checking out.", "error");
       return;
@@ -56,43 +44,8 @@ export default function OrderClient({ menu }: { menu: MenuItem[] }) {
       toast("Enter your delivery address before proceeding.", "error");
       return;
     }
-
-    setCreatingIntent(true);
-    try {
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode,
-          items: items.map(({ item, quantity }) => ({
-            menuItemId: item.baseId ?? item.id,
-            name: item.name,
-            price: item.price,
-            quantity,
-            options: (item.chosen ?? []).map((c) => ({ groupId: c.groupId, optionId: c.optionId })),
-          })),
-          subtotal,
-          deliveryFee,
-          discount,
-          discountCode: discountCode || undefined,
-          total,
-          deliveryAddress: mode === "delivery" ? deliveryAddress : undefined,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        toast(data.error ?? "Could not start checkout. Please try again.", "error");
-        return;
-      }
-
-      setPending({ orderId: data.orderId, clientSecret: data.clientSecret });
-      setStep("checkout");
-    } catch {
-      toast("Could not connect to payment service. Please try again.", "error");
-    } finally {
-      setCreatingIntent(false);
-    }
+    setStep("checkout");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleSuccess = async (orderId: string) => {
@@ -124,7 +77,7 @@ export default function OrderClient({ menu }: { menu: MenuItem[] }) {
           <h1 className="font-display text-5xl md:text-6xl text-white mb-3">Order Online</h1>
           <div className="gold-divider" />
           <p className="text-gray-400 mt-4 text-sm font-body">
-            Delivery across SN15 · Takeaway from 19 The Bridge · Secure payment via Stripe
+            Delivery across SN15 · Takeaway from 19 The Bridge · Pay on collection or delivery
           </p>
         </div>
       </div>
@@ -148,29 +101,10 @@ export default function OrderClient({ menu }: { menu: MenuItem[] }) {
                 {step === "browse" ? (
                   <MenuSection menu={menu} />
                 ) : (
-                  pending && (
-                    <Elements
-                      stripe={stripePromise}
-                      options={{
-                        clientSecret: pending.clientSecret,
-                        appearance: {
-                          theme: "stripe",
-                          variables: {
-                            colorPrimary: "#8a6416",
-                            fontFamily: "Inter, system-ui, sans-serif",
-                            borderRadius: "0px",
-                          },
-                        },
-                      }}
-                    >
-                      <CheckoutForm
-                        clientSecret={pending.clientSecret}
-                        orderId={pending.orderId}
-                        onBack={() => setStep("browse")}
-                        onSuccess={handleSuccess}
-                      />
-                    </Elements>
-                  )
+                  <CheckoutForm
+                    onBack={() => setStep("browse")}
+                    onSuccess={handleSuccess}
+                  />
                 )}
               </div>
 
@@ -180,12 +114,6 @@ export default function OrderClient({ menu }: { menu: MenuItem[] }) {
                   <CartSidebar
                     onCheckout={handleCheckout}
                   />
-                  {creatingIntent && (
-                    <p className="text-center text-xs text-gray-400 font-body mt-2 flex items-center justify-center gap-1">
-                      <span className="w-3 h-3 border border-spice-400 border-t-transparent rounded-full animate-spin inline-block" />
-                      Setting up payment…
-                    </p>
-                  )}
                 </div>
               </div>
             </div>

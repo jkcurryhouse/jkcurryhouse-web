@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Order Online — Delivery & Takeaway | JK Curryhouse Chippenham",
   description:
-    "Order Indian food online from JK Curryhouse in Chippenham. Delivery across SN15 or collect in 20–30 minutes. Pay securely online.",
+    "Order Indian food online from JK Curryhouse in Chippenham. Delivery across SN15 or collect in 20–30 minutes. Pay when you collect or on delivery.",
 };
 
 export default async function OrderPage() {

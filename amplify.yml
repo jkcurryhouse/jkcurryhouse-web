@@ -7,9 +7,9 @@ frontend:
     build:
       commands:
         # Amplify only gives environment variables to the BUILD. Next.js server code
-        # (the menu, orders, Stripe, email) needs them at RUNTIME too, so copy the
+        # (the menu, orders, email) needs them at RUNTIME too, so copy the
         # server-side ones into .env.production, which Next.js loads when it starts.
-        - env | grep -E '^(DATABASE_URL|STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|S3_BUCKET_NAME|SES_FROM_EMAIL|SES_REGION|SES_ACCESS_KEY_ID|SES_SECRET_ACCESS_KEY|RESTAURANT_ID)=' >> .env.production || true
+        - env | grep -E '^(DATABASE_URL|S3_BUCKET_NAME|SES_FROM_EMAIL|SES_REGION|SES_ACCESS_KEY_ID|SES_SECRET_ACCESS_KEY|RESTAURANT_ID)=' >> .env.production || true
         - npx prisma generate
         - npm run build
   artifacts:

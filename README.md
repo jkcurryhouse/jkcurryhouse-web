@@ -6,7 +6,7 @@ Full-stack restaurant website for JK Curryhouse, Chippenham (SN15 1HA).
 - **Frontend:** Next.js 14 + TypeScript + Tailwind CSS
 - **Database:** AWS RDS PostgreSQL (via Prisma ORM)
 - **Auth:** AWS Cognito (Phase 2)
-- **Payments:** Stripe (Phase 4)
+- **Payments:** none online — customers pay on collection or to the delivery driver
 - **Email:** AWS SES (Phase 3+)
 - **Storage:** AWS S3 (Phase 6)
 - **Hosting:** AWS Amplify
@@ -54,7 +54,7 @@ prisma/
 | 1 | Foundation — Homepage + Menu | ✅ Done |
 | 2 | Authentication (AWS Cognito) | 🔜 Week 3 |
 | 3 | Reservations | 🔜 Week 4 |
-| 4 | Online Ordering + Stripe | 🔜 Week 5-6 |
+| 4 | Online Ordering (pay on collection / delivery) | 🔜 Week 5-6 |
 | 5 | Offers & Personalisation | 🔜 Week 7 |
 | 6 | Admin Panel | 🔜 Week 8 |
 | 7 | Polish & GDPR Compliance | 🔜 Week 9 |

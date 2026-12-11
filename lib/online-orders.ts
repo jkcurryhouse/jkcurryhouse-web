@@ -131,65 +131,53 @@ async function upsertCustomer(
   return row.id;
 }
 
-// ── Payment ──────────────────────────────────────────────────────────────────
+// ── Placing an order (paid in person) ────────────────────────────────────────
 
-/**
- * Marks a website order paid once Stripe has taken the money. Safe to call more than
- * once (Stripe webhook and the browser's confirm call both do): only the first call
- * changes anything and sends the emails.
- *
- * After this the order shows on the POS and kitchen display as paid, with the
- * customer's details, discount and delivery fee, linked to their customer profile.
- */
-export async function markOnlineOrderPaid(orderId: string, paymentIntentId: string) {
-  const result = await prisma.$transaction(async (tx: typeof prisma) => {
-    // Lock the row so two callers can't both mark it paid
-    await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
-    const order = await tx.order.findUnique({ where: { id: orderId } });
-    if (!order) return { newlyPaid: false, order: null };
-    if (order.paymentStatus === "paid") return { newlyPaid: false, order };
-
-    const contact = (order.deliveryDetails ?? null) as ContactSnapshot | null;
-    const customerId = contact ? await upsertCustomer(tx, contact, order.guestEmail, true) : null;
-
-    const updated = await tx.order.update({
-      where: { id: orderId },
-      data: {
-        status: "CONFIRMED",
-        paymentStatus: "paid",
-        sentToKitchen: true,
-        stripePaymentIntentId: paymentIntentId,
-        customerId,
-      },
-    });
-
-    // Card payment row, so POS reports and takings include website sales
-    const paymentId = `pay-web-${orderId}`;
-    const existing = await tx.payment.findUnique({ where: { id: paymentId } });
-    if (!existing) {
-      await tx.payment.create({
-        data: {
-          id: paymentId,
-          orderId,
-          method: "card",
-          amountPence: Math.round(order.total * 100),
-          stripePaymentIntentId: paymentIntentId,
-          takenByStaffId: "online",
-        },
-      });
-    }
-
-    if (order.discountCode) {
-      await tx.offer.updateMany({ where: { code: order.discountCode }, data: { useCount: { increment: 1 } } });
-    }
-    return { newlyPaid: true, order: updated };
-  });
-
-  if (result.newlyPaid && result.order) await sendPaidOrderEmails(result.order.id);
-  return result;
+/** How the customer pays: in the shop when collecting, or to the driver on delivery. */
+export function paymentNote(mode: "delivery" | "takeaway"): string {
+  return mode === "delivery"
+    ? "Pay the driver when your order arrives"
+    : "Pay in the shop when you collect";
 }
 
-async function sendPaidOrderEmails(orderId: string) {
+/**
+ * Website orders are not paid online. The customer pays in the shop on collection,
+ * or the driver on delivery, and staff take that payment on the POS as for any till
+ * order. So a placed order is written straight to the kitchen: status CONFIRMED,
+ * sentToKitchen, paymentStatus "unpaid".
+ *
+ * Inside one transaction this links the phone-keyed customer profile, creates the
+ * order and counts the discount code's use; then the confirmation email goes to the
+ * customer and the notification to the restaurant.
+ */
+export async function placeOnlineOrder(
+  data: Record<string, unknown> & { guestEmail: string | null; discountCode: string | null },
+  contact: ContactSnapshot
+): Promise<{ id: string; orderNumber: number }> {
+  const order = await prisma.$transaction(async (tx: typeof prisma) => {
+    const customerId = await upsertCustomer(tx, contact, data.guestEmail, true);
+    const created = await tx.order.create({
+      data: {
+        ...data,
+        status: "CONFIRMED",
+        paymentStatus: "unpaid",
+        sentToKitchen: true,
+        customerId,
+        deliveryDetails: { ...contact },
+      },
+      select: { id: true, orderNumber: true },
+    });
+    if (data.discountCode) {
+      await tx.offer.updateMany({ where: { code: data.discountCode }, data: { useCount: { increment: 1 } } });
+    }
+    return created;
+  });
+
+  await sendOrderEmails(order.id);
+  return order;
+}
+
+async function sendOrderEmails(orderId: string) {
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
   if (!order) return;
   const contact = (order.deliveryDetails ?? null) as ContactSnapshot | null;
@@ -200,7 +188,7 @@ async function sendPaidOrderEmails(orderId: string) {
   const items = order.items.map((i: { name: string | null; menuItemId: string; quantity: number; price: number }) => ({
     name: i.name ?? i.menuItemId, quantity: i.quantity, price: i.price,
   }));
-  await Promise.allSettled([
+  const results = await Promise.allSettled([
     order.guestEmail
       ? sendOrderConfirmation({ to: order.guestEmail, name, ref, mode, eta, items, total: order.total, address: order.address ?? undefined })
       : Promise.resolve(),
@@ -209,4 +197,7 @@ async function sendPaidOrderEmails(orderId: string) {
       total: order.total, address: order.address ?? undefined,
     }),
   ]);
+  for (const r of results) {
+    if (r.status === "rejected") console.error("[order emails]", orderId, r.reason);
+  }
 }

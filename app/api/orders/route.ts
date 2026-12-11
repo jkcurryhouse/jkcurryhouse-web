@@ -1,13 +1,11 @@
+import { randomUUID } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
-import Stripe from "stripe";
-import { codeDiscount, deliveryFeeFor, loadAutoOffers, splitAddress } from "@/lib/online-orders";
+import {
+  codeDiscount, deliveryFeeFor, loadAutoOffers, normalisePhone, placeOnlineOrder, splitAddress,
+} from "@/lib/online-orders";
 import { autoOffersApplyTo, bestAutoOffer } from "@/lib/auto-offers";
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "sk_test_placeholder", {
-  apiVersion: "2026-06-24.dahlia",
-});
 
 const itemSchema = z.object({
   menuItemId: z.string(),
@@ -34,9 +32,13 @@ const schema = z.object({
   discount:        z.number().nonnegative().default(0),
   discountCode:    z.string().optional(),
   total:           z.number().positive(),
-  deliveryAddress: z.string().optional(),
-  guestEmail:      z.string().email().optional(),
+  deliveryAddress: z.string().trim().max(500).optional(),
   userId:          z.string().optional(),
+  // Contact details — shown on the POS and kitchen ticket, and the confirmation is emailed here
+  name:            z.string().trim().min(2, "Please enter your name.").max(120),
+  email:           z.string().trim().email("Please enter a valid email address.").max(200),
+  phone:           z.string().trim().max(30).refine((p) => normalisePhone(p).length >= 10, "Please enter a valid phone number."),
+  note:            z.string().trim().max(500).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -44,13 +46,17 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
+      const contactIssue = parsed.error.issues.find((i) => ["name", "email", "phone"].includes(String(i.path[0])));
       return NextResponse.json(
-        { error: "Invalid request", details: parsed.error.flatten() },
+        { error: contactIssue?.message ?? "Please check your order and try again.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
-    const { mode, items, total, subtotal, deliveryFee, discount, discountCode, deliveryAddress, guestEmail, userId } = parsed.data;
+    const {
+      mode, items, total, subtotal, deliveryFee, discount, discountCode, deliveryAddress, userId,
+      name, email, phone, note,
+    } = parsed.data;
 
     // Check every line against the live menu: the dish must be on sale online, required
     // choices made, and the price must match (base price + option add-ons).
@@ -131,37 +137,28 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Create Stripe PaymentIntent
-    const amountPence = Math.round(total * 100);
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: amountPence,
-      currency: "gbp",
-      automatic_payment_methods: { enabled: true },
-      metadata: {
-        restaurant: "jk-curryhouse-chippenham",
-        mode,
-        itemCount: String(items.length),
-      },
-    });
-
-    // Create order in DB (status PENDING until payment confirms)
-    const order = await prisma.order.create({
-      data: {
+    // No online payment: the customer pays in the shop on collection, or the driver on
+    // delivery. The order goes straight to the kitchen as unpaid; staff take payment on the POS.
+    const contact = {
+      name,
+      phone,
+      ...(addressParts ?? { postcode: "", addressLine1: "", street: "" }),
+    };
+    const order = await placeOnlineOrder(
+      {
         type:    mode === "delivery" ? "DELIVERY" : "TAKEAWAY",
-        status:  "PENDING",
         total,
         userId:  userId ?? null,
-        guestEmail: guestEmail ?? null,
-        address: deliveryAddress ?? null,
+        guestEmail: email,
+        address: mode === "delivery" ? deliveryAddress ?? null : null,
         channel: "online",
-        paymentStatus: "unpaid",
-        stripePaymentIntentId: paymentIntent.id,
+        customerNote: note || null,
         deliveryFee: expectedFee,
         discountAmount: expectedDiscount,
         discountCode: expectedDiscount > 0 ? appliedCode : null,
         discount: expectedDiscount > 0
           ? {
-              id: `disc-web-${paymentIntent.id}`,
+              id: `disc-web-${randomUUID()}`,
               kind: "promo",
               code: appliedCode ?? undefined,
               label: discountLabel,
@@ -182,16 +179,14 @@ export async function POST(req: NextRequest) {
           })),
         },
       },
-    });
+      contact
+    );
 
-    return NextResponse.json({
-      orderId:      order.id,
-      clientSecret: paymentIntent.client_secret,
-    });
+    return NextResponse.json({ orderId: order.id, ref: String(order.orderNumber) });
   } catch (err) {
     console.error("[POST /api/orders]", err);
     return NextResponse.json(
-      { error: "Could not create order. Please try again." },
+      { error: "Could not place your order. Please try again or call us on 01249 736994." },
       { status: 500 }
     );
   }
