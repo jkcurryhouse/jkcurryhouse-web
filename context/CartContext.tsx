@@ -1,9 +1,12 @@
 "use client";
 import {
-  createContext, useContext, useReducer, useCallback,
+  createContext, useContext, useReducer, useCallback, useEffect, useState,
   type ReactNode,
 } from "react";
 import { type MenuItem } from "@/lib/menu-data";
+import {
+  type AutoOffer, autoOffersApplyTo, bestAutoOffer, nextAutoOffer,
+} from "@/lib/auto-offers";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 export interface CartItem {
@@ -48,6 +51,12 @@ interface CartContextValue extends CartState {
   discount:      number;
   total:         number;
   itemCount:     number;
+  /** Customer-facing name of the discount in use, e.g. "10% off orders over £50" or "Code SAVE10" */
+  discountLabel:    string;
+  /** The automatic (no-code) offer in use, when it beats any code entered */
+  autoOfferApplied: AutoOffer | null;
+  /** The automatic offer the customer is close to, and how much more they need to spend */
+  nextOffer:        { offer: AutoOffer; spendMore: number } | null;
 }
 
 // ── Reducer ──────────────────────────────────────────────────────────────────
@@ -129,9 +138,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
     state.mode === "delivery" && subtotal < FREE_DELIVERY_THRESHOLD
       ? DELIVERY_FEE
       : 0;
-  const discount = state.discountPercent > 0
-    ? parseFloat(((subtotal * state.discountPercent) / 100).toFixed(2))
-    : state.discountAmount;
+  // Automatic offers (collection orders only), loaded once from the server
+  const [autoOffers, setAutoOffers] = useState<AutoOffer[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/offers/auto")
+      .then((r) => (r.ok ? r.json() : { offers: [] }))
+      .then((d) => { if (!cancelled) setAutoOffers(Array.isArray(d?.offers) ? d.offers : []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const codeDiscount = !state.discountCode
+    ? 0
+    : state.discountPercent > 0
+      ? parseFloat(((subtotal * state.discountPercent) / 100).toFixed(2))
+      : Math.min(subtotal, state.discountAmount);
+
+  // Same rule as POST /api/orders: the customer gets whichever saves them more
+  const offersApply = autoOffersApplyTo(state.mode);
+  const auto = offersApply ? bestAutoOffer(autoOffers, subtotal) : null;
+  const useAuto = !!auto && auto.amount > codeDiscount;
+  const autoOfferApplied = useAuto ? auto!.offer : null;
+  const discount = useAuto ? auto!.amount : codeDiscount;
+  const discountLabel = useAuto
+    ? auto!.offer.label
+    : state.discountCode ? `Code ${state.discountCode.trim().toUpperCase()}` : "";
+  const nextOffer = offersApply ? nextAutoOffer(autoOffers, subtotal) : null;
+
   const total = Math.max(0, subtotal + deliveryFee - discount);
   const itemCount = state.items.reduce((n, ci) => n + ci.quantity, 0);
 
@@ -152,6 +186,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add, remove, increment, decrement,
       setMode, setAddress, setDiscount, clearDiscount, clear,
       subtotal, deliveryFee, discount, total, itemCount,
+      discountLabel, autoOfferApplied, nextOffer,
     }}>
       {children}
     </CartContext.Provider>
